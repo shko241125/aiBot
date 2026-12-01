@@ -203,7 +203,7 @@ def main(argv=None):
     p.add_argument("--ledger", default=LEDGER)
     p.add_argument("--as-of", help="evaluate as of this UTC time (YYYY-MM-DDTHH:MM or epoch)")
     p.add_argument("--cache", help="read history from a `fetch` dump instead of the network")
-    p.add_argument("--lookback-hours", type=int, default=8)
+    p.add_argument("--lookback-hours", type=int, default=12)
     p.add_argument("--handoff", help="also write a compact summary of new incidents to this file")
     p.set_defaults(func=cmd_detect)
 

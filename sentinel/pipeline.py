@@ -67,7 +67,7 @@ def _pct(log_ratio):
     return round((math.exp(log_ratio) - 1) * 100, 3)
 
 
-def detect(config, as_of=None, cache_dir=None, lookback_hours=8, ledger=None):
+def detect(config, as_of=None, cache_dir=None, lookback_hours=12, ledger=None):
     now = int(as_of or time.time())
     end = now - now % BIN
     start = end - HISTORY_DAYS * 86400
