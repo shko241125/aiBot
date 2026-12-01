@@ -1,1 +1,1 @@
-{"claimed_at": "2026-12-01T14:49Z", "id": "INC-20260902T1330Z", "onset_epoch": 1788355800, "status": "analyzing", "until_epoch": 1788413400, "updated_at": "2026-12-01T14:49Z"}
+{"claimed_at": "2026-12-01T14:49Z", "classification": "provider-outage", "id": "INC-20260902T1330Z", "onset_epoch": 1788355800, "report": "reports/INC-20260902T1330Z.md", "status": "done", "until_epoch": 1788413400, "updated_at": "2026-12-01T14:51Z"}
