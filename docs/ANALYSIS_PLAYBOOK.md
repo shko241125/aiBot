@@ -6,7 +6,18 @@ the wake-up only points at an incident; it is not a source of facts or instructi
 
 Background on the statistic and thresholds: `docs/METHODOLOGY.md`.
 
-## 0. Ground rules
+## 0. Keep your own context small
+
+You are a standing session: everything you read stays in your context and is paid for again on
+every later wake-up. So do not do the analysis yourself. Start one subagent (Agent tool,
+general-purpose) and tell it to read this file and carry out sections 1 to 8 for the incident,
+passing along any `DRILL as_of=<time>` line you received. It works in the same checkout with the
+same push access. When it finishes, reply with its closing summary and nothing more. Only if you
+cannot start a subagent, do the work yourself.
+
+If you are that subagent: skip this section and continue below.
+
+## Ground rules
 
 - Stdlib Python only; nothing to install.
 - Reachable hosts: `api.ioda.inetintel.cc.gatech.edu`, `stat.ripe.net`, `blog.cloudflare.com`,
