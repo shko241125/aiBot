@@ -43,7 +43,9 @@ working around it.
 
 If the message that woke you contains a line `DRILL as_of=<time>`, add `--as-of <time>` after
 `detect` and otherwise proceed exactly as above, including arming the analysis task on `FIRE`, so
-that a drill exercises the whole sensor path. Add the content of `/tmp/handoff.json` to your reply.
+that a drill exercises the whole sensor path. The one difference: in a drill, ignore the 2-hour
+rule in step 2 (a drill is deliberate; still do not re-arm a task that is already armed). Add the
+content of `/tmp/handoff.json` to your reply.
 
 The analysis task carries no text, so the analyst it wakes will look at the present, not at the
 replayed moment. To have the past incident analysed too, a person sends the analyst session the
