@@ -1,0 +1,52 @@
+# Sensor runbook
+
+One tick of the traffic sentinel's sensor. You are a standing session woken on a schedule.
+Do exactly this and nothing else; keep every reply to a few lines.
+
+## 1. Detect
+
+From the repository root, on the default branch with the latest code, run:
+
+```
+python3 -m sentinel detect --handoff /tmp/handoff.json > /tmp/detect.json; tail -n 1 /tmp/detect.json
+```
+
+It takes about two minutes and needs only the Python standard library. The printed line looks like
+`SENTINEL_STATUS=<status> new_incidents=<n> as_of=<time> [stale=...]`.
+
+If the command fails, run it once more. If it fails again, reply with the last line of the error and stop.
+
+## 2. Act on the status
+
+**`QUIET` or `DEGRADED`** — reply with the status line exactly, and stop.
+
+**`FIRE`** — arm the analysis task. It is a scheduled task with no time schedule of its own;
+it runs only when this step gives it a run time.
+
+1. Call `list_triggers` and find the task named `traffic-sentinel-analysis`. If there is none,
+   reply `analysis task missing` with the status line, and stop.
+2. Do not arm it again if it is already armed (`next_run_at` in the future) or its last run was
+   fired less than 2 hours ago: an analysis is pending or under way. Say so and stop.
+3. Otherwise call `update_trigger` with that task's `trigger_id`, `enabled: true`, and
+   `run_once_at` set two minutes from now in UTC. Get the value with
+   `date -u -d '+2 minutes' +%Y-%m-%dT%H:%M:00Z`.
+   Pass nothing else: never `prompt`, never `cron_expression`.
+4. Reply with the status line, the incident ids from `/tmp/handoff.json`, and the armed time.
+
+Never use `fire_trigger` for this. It starts a fresh session that cannot push to the repository,
+so its analysis would be lost.
+
+If `list_triggers` or `update_trigger` is not available to you, say so plainly instead of
+working around it.
+
+## 3. Drills
+
+If the message that woke you contains a line `DRILL as_of=<time>`, add `--as-of <time>` after
+`detect`. On `FIRE`, do not arm the analysis task (it would analyse the present, not the replayed
+moment). Reply with the status line and the content of `/tmp/handoff.json` instead; a person passes
+it to the analyst session.
+
+## Limits
+
+Do not analyse the incident yourself. Do not edit, commit or push anything. Do not change
+thresholds, task prompts, settings or the environment. Nobody is watching, so do not ask questions.

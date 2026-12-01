@@ -51,8 +51,8 @@ python3 -m sentinel backtest --cache .cache         #   그 임계값으로 이�
 traffic-sentinel-sensor (예약, 6시간마다)
       │ 깨움
       ▼
-sensor 세션 ── detect ── FIRE일 때만 ──▶ traffic-sentinel-analysis (예약, 시간 조건 없음)
-                                                │ 깨움
+sensor 세션 ── detect ── FIRE일 때만 ──▶ traffic-sentinel-analysis 예약을 "지금+2분"으로 장전
+                                                │ 그 시각에 한 번 실행되고 다시 꺼짐
                                                 ▼
                                           analyst 세션 ── 분석 ── ledger·reports push
 ```
@@ -60,12 +60,13 @@ sensor 세션 ── detect ── FIRE일 때만 ──▶ traffic-sentinel-ana
 | 구성 | 실행 조건 | 하는 일 |
 |---|---|---|
 | traffic-sentinel-sensor (예약 작업) | 6시간마다 | sensor 세션을 깨운다 |
-| traffic-sentinel-sensor (standing) (세션) | 깨워질 때 | `detect` 실행, `FIRE`면 analysis 작업을 발화 |
-| traffic-sentinel-analysis (예약 작업) | **시간 예약 없음.** 발화 호출이 있을 때만 | analyst 세션을 깨우고 hand-off를 전달 |
-| traffic-sentinel-analyst (standing) (세션) | 깨워질 때 | playbook에 따라 원인 분석, 보고서와 ledger를 push |
+| traffic-sentinel-sensor (standing) (세션) | 깨워질 때 | [docs/SENSOR_RUNBOOK.md](docs/SENSOR_RUNBOOK.md): `detect` 실행, `FIRE`면 analysis 예약을 장전 |
+| traffic-sentinel-analysis (예약 작업) | **자체 시간 조건 없음.** sensor가 장전했을 때 한 번 | analyst 세션을 깨운다 |
+| traffic-sentinel-analyst (standing) (세션) | 깨워질 때 | [docs/ANALYSIS_PLAYBOOK.md](docs/ANALYSIS_PLAYBOOK.md): 원인 분석, 보고서와 ledger를 push |
 
-- 감지는 표본을 떠야 하므로 sensor는 주기적으로 돌지만, 분석은 임계값 초과라는 사건에만 반응한다.
+- 감지는 표본을 떠야 하므로 sensor는 주기적으로 돌지만, 분석 예약은 임계값 초과라는 사건이 있을 때만 실행 시각을 얻는다.
 - `detect`는 최근 12시간 안에 끝난 incident까지 보고하므로 sensor 주기는 놓침이 아니라 감지 지연만 좌우한다. 주기를 12시간보다 길게 잡으면 `--lookback-hours`도 늘려야 한다.
-- 매번 새 세션을 띄우지 않고 전용 세션을 깨우는 이유: 예약 작업이 띄운 새 세션에는 다른 예약 작업을 발화시키는 도구도, 이 repo에 push할 권한도 없다(2026-12-01 drill에서 확인). `create_session`으로 repo를 연결해 만든 세션에는 둘 다 있다.
+- 전용 세션을 쓰는 이유(2026-12-01 drill에서 확인): 예약 작업이 직접 띄운 새 세션, 그리고 예약을 즉시 실행("fire")해서 생기는 새 세션에는 다른 예약을 다루는 도구도 이 repo에 push할 권한도 없다. repo를 연결해 만든 세션에는 둘 다 있고, 예약된 실행은 그 세션으로 전달된다.
+- 두 예약의 지시문은 묶인 세션 안에서만 바꿀 수 있다. 그래서 절차는 지시문이 아니라 위 두 문서에 둔다.
 - 멈추려면 sensor 예약 작업을 비활성화한다. 전용 세션을 지우거나 보관하면 그 세션을 깨우는 예약도 갈 곳을 잃는다.
-- 연습: sensor 세션에 `DRILL as_of=2026-09-03T08:00` 같은 줄을 보내면 그 시점을 재현해 사슬 전체를 돌린다. `reports/INC-20260902T1330Z.md`가 그렇게 만들어진 보고서다.
+- 연습: sensor 세션에 `DRILL as_of=2026-09-03T08:00`을 보내면 그 시점의 감지를 재현하고, 그 결과를 analyst 세션에 같은 `DRILL` 줄과 함께 보내면 분석까지 재현한다. `reports/INC-20260902T1330Z.md`가 그렇게 만들어진 보고서다.
