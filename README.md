@@ -1,0 +1,56 @@
+# aiBot — 전세계 인터넷 트래픽 sentinel
+
+전세계 인터넷의 네 가지 관측면을 감시하다가, 보정된 임계값을 넘으면 원인 분석 작업을 발화시키는 감지기.
+
+```
+IODA API ──▶ sensor (python3 -m sentinel detect)
+                │  QUIET / DEGRADED → 종료
+                │  FIRE → 분석 작업을 발화 (시간 예약 없음, 호출될 때만 실행)
+                ▼
+          analysis 세션 ──▶ reports/<INCIDENT_ID>.md, ledger/incidents.jsonl
+                ▲                                   │
+                └────── sensor가 ledger를 읽어 중복 발화 방지 ◀──┘
+```
+
+- **감지 대상**: Google 검색 트래픽 지수(`gtr`), 응답하는 /24(`ping-slash24`), 라우팅되는 /24(`bgp`), telescope source IP(`merit-nt`) — 약 250개국을 합친 전세계 시계열 4개.
+- **판정**: 계절성을 제거한 log 잔차의 robust z-score가 신호별 임계값 `k`를 1시간(연속 2 bin) 넘으면 사건.
+- **임계값**: 신호당 30일에 1건이라는 오경보 예산에서 역산. `gtr` 5.75, `ping-slash24` 9.5, `bgp` 9.5, `merit-nt` 3.5. 근거는 [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
+- **분석 절차**: [docs/ANALYSIS_PLAYBOOK.md](docs/ANALYSIS_PLAYBOOK.md).
+
+## 실행
+
+Python 3 표준 라이브러리만 사용한다. `api.ioda.inetintel.cc.gatech.edu`에 접근할 수 있어야 한다.
+
+```
+python3 -m sentinel detect                          # 현재 상태 평가 (약 2분). 마지막 줄: SENTINEL_STATUS=QUIET|FIRE|DEGRADED
+python3 -m sentinel detect --as-of 2026-09-03T08:00 # 과거 시점 기준으로 재현
+python3 -m unittest discover -s tests               # 테스트
+
+python3 -m sentinel fetch --cache .cache --days 196 # 재보정: 이력 내려받기 (약 6분)
+python3 -m sentinel calibrate --cache .cache        #   config/thresholds.json 갱신
+python3 -m sentinel backtest --cache .cache         #   그 임계값으로 이력 전체 재생
+```
+
+## 구성
+
+| 경로 | 내용 |
+|---|---|
+| `sentinel/ioda.py` | IODA API client (30분 격자) |
+| `sentinel/model.py` | 전세계 시계열, 예측, z-score, common-mode guard, 사건·incident |
+| `sentinel/evt.py` | 임계값 보정 (경험적 return level, GPD) |
+| `sentinel/pipeline.py` | 감지 실행과 ledger 대조 |
+| `config/thresholds.json` | 보정된 임계값과 보정 기록 |
+| `ledger/incidents.jsonl` | 분석했거나 분석 중인 incident (분석 세션이 기록) |
+| `reports/` | incident별 분석 보고서 (분석 세션이 기록) |
+
+## 예약 작업
+
+Claude Code 예약 작업 두 개로 돈다.
+
+| 작업 | 실행 조건 | 하는 일 |
+|---|---|---|
+| traffic-sentinel-analysis | **시간 예약 없음.** 발화 호출이 있을 때만 | playbook에 따라 원인 분석, 보고서와 ledger 기록 |
+| traffic-sentinel-sensor | 매시간 | `detect` 실행, `FIRE`면 analysis 작업을 발화 |
+
+감지는 표본을 떠야 하므로 sensor는 주기적으로 돌지만, 분석은 임계값 초과라는 사건에만 반응한다.
+멈추려면 sensor 작업을 비활성화하면 된다.

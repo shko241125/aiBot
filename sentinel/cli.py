@@ -1,0 +1,205 @@
+"""Command line: python -m sentinel {detect,calibrate,fetch,ledger}."""
+
+import argparse
+import calendar
+import json
+import math
+import os
+import sys
+import time
+
+from . import ioda, pipeline
+from .evt import calibrate_signal
+from .model import SIGNALS, attribution, find_events, merge_incidents
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONFIG = os.path.join(ROOT, "config", "thresholds.json")
+LEDGER = os.path.join(ROOT, "ledger", "incidents.jsonl")
+K_FLOOR = 3.5  # Iglewicz & Hoaglin's modified z-score cut: never go below the textbook value
+
+
+def parse_time(text):
+    if text is None:
+        return None
+    if text.isdigit():
+        return int(text)
+    return calendar.timegm(time.strptime(text.rstrip("Z"), "%Y-%m-%dT%H:%M"))
+
+
+def read_ledger(path):
+    if not os.path.exists(path):
+        return []
+    with open(path) as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+def cmd_detect(args):
+    with open(args.config) as fh:
+        config = json.load(fh)
+    result = pipeline.detect(
+        config,
+        as_of=parse_time(args.as_of),
+        cache_dir=args.cache,
+        lookback_hours=args.lookback_hours,
+        ledger=read_ledger(args.ledger),
+    )
+    print(json.dumps(result, indent=2))
+    print(f"SENTINEL_STATUS={result['status']} new_incidents={len(result['fire'])}")
+
+
+def cmd_fetch(args):
+    end = int(time.time())
+    end -= end % 86400
+    start = end - args.days * 86400
+    codes = ioda.country_codes()
+    for ds in pipeline.ORDER:
+        series = ioda.fetch_signal(ds, start, end, codes)
+        ioda.save_cache(args.cache, ds, series, start, end)
+        print(f"{ds}: {len(series)} countries, {sum(len(p) for p in series.values())} points", file=sys.stderr)
+
+
+def cmd_calibrate(args):
+    start = end = None
+    for ds in pipeline.ORDER:
+        _, s, e = ioda.load_cached(args.cache, ds)
+        start, end = (s, e) if start is None else (max(start, s), min(end, e))
+    res = pipeline.analyse(pipeline.load_window(start, end, args.cache), start, end)
+    n_signals = len(res)
+    config = {
+        "period_days_per_signal": args.period_days,
+        "persist": 2,
+        "merge_bins": 8,
+        "calibrated_at": pipeline.iso(time.time()),
+        "history": {"from": pipeline.iso(start), "until": pipeline.iso(end)},
+        "expected_events_per_30d_total": round(30 / args.period_days * n_signals, 2),
+        "signals": {},
+    }
+    for ds, r in res.items():
+        cal = calibrate_signal(r["z"], SIGNALS[ds]["sides"], r["mask"], args.period_days)
+        sig = sorted(v for v in r["sigma"] if v is not None)
+        sigma = sig[len(sig) // 2]
+        # conservative choice: the larger of the empirical and the GPD return level,
+        # never below the conventional 3.5 robust-z outlier cut; rounded up to 0.25.
+        candidates = [K_FLOOR, cal["empirical_k"] or K_FLOOR]
+        if cal["gpd"]:
+            candidates.append(cal["gpd"]["return_level"])
+        k = math.ceil(max(candidates) * 4) / 4
+        config["signals"][ds] = {
+            "k": k,
+            "sides": SIGNALS[ds]["sides"],
+            "sigma_pct_median": round(sigma * 100, 4),
+            # smallest sustained world-level change that reaches the threshold
+            "min_detectable_drop_pct": round((math.exp(-k * sigma) - 1) * 100, 3),
+            "min_detectable_rise_pct": round((math.exp(k * sigma) - 1) * 100, 3) if SIGNALS[ds]["sides"] == "both" else None,
+            "masked_common_mode_bins": sum(r["mask"]),
+            "calibration": cal,
+        }
+    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    with open(args.out, "w") as fh:
+        json.dump(config, fh, indent=2)
+        fh.write("\n")
+    for ds, c in config["signals"].items():
+        cal = c["calibration"]
+        print(
+            f"{ds:13s} k={c['k']:<6} sigma={c['sigma_pct_median']}%  min_drop={c['min_detectable_drop_pct']}%  "
+            f"gpd={cal['gpd']}  P(exceed 3.5)={cal['exceed_frac_at_3p5']} (gaussian {cal['gaussian_frac_at_3p5']})"
+        )
+
+
+def cmd_backtest(args):
+    """Replay the whole history dump: which incidents would have fired?"""
+    with open(args.config) as fh:
+        config = json.load(fh)
+    start = end = None
+    for ds in pipeline.ORDER:
+        _, s, e = ioda.load_cached(args.cache, ds)
+        start, end = (s, e) if start is None else (max(start, s), min(end, e))
+    res = pipeline.analyse(pipeline.load_window(start, end, args.cache), start, end)
+    t2e = lambda t: start + t * ioda.BIN  # noqa: E731
+    events = []
+    days = 0.0
+    for ds, r in res.items():
+        days = max(days, sum(1 for v in r["z"] if v is not None) / 48)
+        k = config["signals"][ds]["k"]
+        found = find_events(r["z"], k, SIGNALS[ds]["sides"], config["persist"], config["merge_bins"], r["mask"])
+        for ev in found:
+            ev.update(
+                signal=ds,
+                change=(math.exp(r["r"][ev["peak"]]) - 1) * 100,
+                top=attribution(r["mat"], r["info"]["panel"], ev["peak"], ev["direction"], r["info"]["contrib"], top=3),
+            )
+        events += found
+        print(f"{ds:13s} k={k:<6} events={len(found):3d}  masked_common_mode_bins={sum(r['mask'])}")
+    incidents = merge_incidents(events, config["merge_bins"])
+    print(f"\n{len(incidents)} incidents in {days:.0f} evaluated days = {len(incidents) / days * 30:.2f} per 30 days\n")
+    for inc in incidents:
+        print(f"{pipeline.iso(t2e(inc['onset']))}  {(inc['end'] - inc['onset'] + 1) / 2:5.1f} h")
+        for ev in inc["events"]:
+            top = ", ".join(f"{a['country']} {a['share']:.0%} ({a['change_pct']:+.0f}%)" for a in ev["top"])
+            print(f"    {ev['signal']:13s} z={ev['peak_z']:+8.1f}  world {ev['change']:+7.3f}%   {top}")
+
+
+def cmd_ledger(args):
+    entries = read_ledger(args.ledger)
+    entry = next((e for e in entries if e["id"] == args.id), None)
+    if entry is None:
+        if args.onset_epoch is None:
+            sys.exit("new ledger entry needs --onset-epoch")
+        entry = {"id": args.id, "onset_epoch": args.onset_epoch, "claimed_at": pipeline.iso(time.time())}
+        entries.append(entry)
+    for key in ("until_epoch", "status", "classification", "report"):
+        value = getattr(args, key)
+        if value is not None:
+            entry[key] = value
+    entry["updated_at"] = pipeline.iso(time.time())
+    os.makedirs(os.path.dirname(args.ledger), exist_ok=True)
+    with open(args.ledger, "w") as fh:
+        for e in entries:
+            fh.write(json.dumps(e, sort_keys=True) + "\n")
+    print(json.dumps(entry, sort_keys=True))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="sentinel", description=__doc__)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("detect", help="evaluate the latest settled bins and report new incidents")
+    p.add_argument("--config", default=CONFIG)
+    p.add_argument("--ledger", default=LEDGER)
+    p.add_argument("--as-of", help="evaluate as of this UTC time (YYYY-MM-DDTHH:MM or epoch)")
+    p.add_argument("--cache", help="read history from a `fetch` dump instead of the network")
+    p.add_argument("--lookback-hours", type=int, default=8)
+    p.set_defaults(func=cmd_detect)
+
+    p = sub.add_parser("fetch", help="download history for calibration")
+    p.add_argument("--days", type=int, default=196)
+    p.add_argument("--cache", required=True)
+    p.set_defaults(func=cmd_fetch)
+
+    p = sub.add_parser("calibrate", help="derive thresholds from a history dump")
+    p.add_argument("--cache", required=True)
+    p.add_argument("--period-days", type=float, default=30.0)
+    p.add_argument("--out", default=CONFIG)
+    p.set_defaults(func=cmd_calibrate)
+
+    p = sub.add_parser("backtest", help="replay a history dump with the current thresholds")
+    p.add_argument("--cache", required=True)
+    p.add_argument("--config", default=CONFIG)
+    p.set_defaults(func=cmd_backtest)
+
+    p = sub.add_parser("ledger", help="claim or update an incident so it is not fired twice")
+    p.add_argument("id")
+    p.add_argument("--ledger", default=LEDGER)
+    p.add_argument("--onset-epoch", type=int)
+    p.add_argument("--until-epoch", type=int)
+    p.add_argument("--status", choices=["analyzing", "done"])
+    p.add_argument("--classification")
+    p.add_argument("--report")
+    p.set_defaults(func=cmd_ledger)
+
+    args = parser.parse_args(argv)
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
