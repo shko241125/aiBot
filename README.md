@@ -22,7 +22,7 @@ IODA API ──▶ sensor (python3 -m sentinel detect)
 Python 3 표준 라이브러리만 사용한다. `api.ioda.inetintel.cc.gatech.edu`에 접근할 수 있어야 한다.
 
 ```
-python3 -m sentinel detect                          # 현재 상태 평가 (약 2분). 마지막 줄: SENTINEL_STATUS=QUIET|FIRE|DEGRADED
+python3 -m sentinel detect                          # 현재 상태 평가 (약 2분). 마지막 줄: SENTINEL_STATUS=QUIET|FIRE|DEGRADED ...
 python3 -m sentinel detect --as-of 2026-09-03T08:00 # 과거 시점 기준으로 재현
 python3 -m unittest discover -s tests               # 테스트
 
@@ -50,7 +50,8 @@ Claude Code 예약 작업 두 개로 돈다.
 | 작업 | 실행 조건 | 하는 일 |
 |---|---|---|
 | traffic-sentinel-analysis | **시간 예약 없음.** 발화 호출이 있을 때만 | playbook에 따라 원인 분석, 보고서와 ledger 기록 |
-| traffic-sentinel-sensor | 매시간 | `detect` 실행, `FIRE`면 analysis 작업을 발화 |
+| traffic-sentinel-sensor | 3시간마다 | `detect` 실행, `FIRE`면 analysis 작업을 발화 |
 
 감지는 표본을 떠야 하므로 sensor는 주기적으로 돌지만, 분석은 임계값 초과라는 사건에만 반응한다.
+`detect`는 최근 8시간 안에 끝난 incident까지 보고하므로 sensor 주기는 놓침이 아니라 감지 지연만 좌우한다.
 멈추려면 sensor 작업을 비활성화하면 된다.

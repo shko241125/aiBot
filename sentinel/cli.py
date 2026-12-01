@@ -44,7 +44,42 @@ def cmd_detect(args):
         ledger=read_ledger(args.ledger),
     )
     print(json.dumps(result, indent=2))
-    print(f"SENTINEL_STATUS={result['status']} new_incidents={len(result['fire'])}")
+    if args.handoff:
+        with open(args.handoff, "w") as fh:
+            json.dump(handoff(result), fh, separators=(",", ":"))
+    line = f"SENTINEL_STATUS={result['status']} new_incidents={len(result['fire'])} as_of={result['as_of']}"
+    stale = [ds for ds, s in result["signals"].items() if s["stale"]]
+    if stale:  # a stale signal is not evaluated: say so even when the others are quiet
+        line += " stale=" + ",".join(f"{ds}@{result['signals'][ds]['last_bin']}" for ds in stale)
+    print(line)
+
+
+def handoff(result):
+    """Compact pointer to the new incidents, passed to the analysis task when it is fired."""
+    return {
+        "incidents": [
+            {
+                "id": inc["id"],
+                "onset": inc["onset"],
+                "onset_epoch": inc["onset_epoch"],
+                "until_epoch": inc["until_epoch"],
+                "planes": inc["planes"],
+                "corroborated": inc["corroborated"],
+                "events": [
+                    {
+                        "signal": ev["signal"],
+                        "direction": ev["direction"],
+                        "peak_z": ev["peak_z"],
+                        "threshold_k": ev["threshold_k"],
+                        "peak_change_pct": ev["peak_change_pct"],
+                        "top_countries": [c["country"] for c in ev["top_countries"][:3]],
+                    }
+                    for ev in inc["events"]
+                ],
+            }
+            for inc in result["fire"]
+        ]
+    }
 
 
 def cmd_fetch(args):
@@ -169,6 +204,7 @@ def main(argv=None):
     p.add_argument("--as-of", help="evaluate as of this UTC time (YYYY-MM-DDTHH:MM or epoch)")
     p.add_argument("--cache", help="read history from a `fetch` dump instead of the network")
     p.add_argument("--lookback-hours", type=int, default=8)
+    p.add_argument("--handoff", help="also write a compact summary of new incidents to this file")
     p.set_defaults(func=cmd_detect)
 
     p = sub.add_parser("fetch", help="download history for calibration")
