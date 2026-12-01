@@ -45,13 +45,16 @@ python3 -m sentinel backtest --cache .cache         #   그 임계값으로 이�
 
 ## 예약 작업
 
-Claude Code 예약 작업 두 개로 돈다.
+Claude Code 예약 작업 두 개와 전용 세션 하나로 돈다.
 
-| 작업 | 실행 조건 | 하는 일 |
+| 구성 | 실행 조건 | 하는 일 |
 |---|---|---|
-| traffic-sentinel-analysis | **시간 예약 없음.** 발화 호출이 있을 때만 | playbook에 따라 원인 분석, 보고서와 ledger 기록 |
-| traffic-sentinel-sensor | 3시간마다 | `detect` 실행, `FIRE`면 analysis 작업을 발화 |
+| traffic-sentinel-analysis (예약 작업) | **시간 예약 없음.** 발화 호출이 있을 때만 | 새 세션에서 playbook에 따라 원인 분석, 보고서와 ledger 기록 |
+| traffic-sentinel-sensor (예약 작업) | 3시간마다 | 전용 sensor 세션을 깨운다 |
+| traffic-sentinel-sensor (standing) (세션) | 깨워질 때 | `detect` 실행, `FIRE`면 analysis 작업을 발화 |
 
-감지는 표본을 떠야 하므로 sensor는 주기적으로 돌지만, 분석은 임계값 초과라는 사건에만 반응한다.
-`detect`는 최근 8시간 안에 끝난 incident까지 보고하므로 sensor 주기는 놓침이 아니라 감지 지연만 좌우한다.
-멈추려면 sensor 작업을 비활성화하면 된다.
+- 감지는 표본을 떠야 하므로 sensor는 주기적으로 돌지만, 분석은 임계값 초과라는 사건에만 반응한다.
+- `detect`는 최근 8시간 안에 끝난 incident까지 보고하므로 sensor 주기는 놓침이 아니라 감지 지연만 좌우한다.
+- sensor가 매번 새 세션이 아니라 전용 세션인 이유: 예약 작업이 띄운 새 세션에는 다른 예약 작업을 발화시키는 도구가 없다(2026-12-01 drill에서 확인). 일반 세션에는 있다.
+- 멈추려면 sensor 예약 작업을 비활성화한다. 전용 세션을 지우면 sensor 예약도 갈 곳을 잃는다.
+- 연습: sensor 세션에 `DRILL as_of=2026-09-03T08:00` 같은 줄을 보내면 그 시점을 재현해 사슬 전체를 돌린다.
