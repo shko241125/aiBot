@@ -42,9 +42,12 @@ working around it.
 ## 3. Drills
 
 If the message that woke you contains a line `DRILL as_of=<time>`, add `--as-of <time>` after
-`detect`. On `FIRE`, do not arm the analysis task (it would analyse the present, not the replayed
-moment). Reply with the status line and the content of `/tmp/handoff.json` instead; a person passes
-it to the analyst session.
+`detect` and otherwise proceed exactly as above, including arming the analysis task on `FIRE`, so
+that a drill exercises the whole sensor path. Add the content of `/tmp/handoff.json` to your reply.
+
+The analysis task carries no text, so the analyst it wakes will look at the present, not at the
+replayed moment. To have the past incident analysed too, a person sends the analyst session the
+same `DRILL` line with that hand-off.
 
 ## Limits
 
