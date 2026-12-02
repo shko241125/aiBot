@@ -24,10 +24,12 @@ If the command fails, run it once more. If it fails again, reply with the last l
 **`FIRE`** — arm the analysis task. It is a scheduled task with no time schedule of its own;
 it runs only when this step gives it a run time.
 
-1. Call `list_triggers` and find the task named `traffic-sentinel-analysis`. If there is none,
-   reply `analysis task missing` with the status line, and stop.
-2. Do not arm it again if it is already armed (`next_run_at` in the future) or its last run was
-   fired less than 2 hours ago: an analysis is pending or under way. Say so and stop.
+1. Call `list_triggers` with `include_completed: true` and find the task named
+   `traffic-sentinel-analysis`. (It switches itself off after every run, and the default list
+   hides such tasks.) If there is none, reply `analysis task missing` with the status line, and stop.
+2. Do not arm it again if it is already armed (`enabled` is true and `run_once_at` is in the
+   future) or its last run was fired less than 2 hours ago: an analysis is pending or under way.
+   Say so and stop. A task that is not enabled is not armed, whatever its `next_run_at` shows.
 3. Otherwise call `update_trigger` with that task's `trigger_id`, `enabled: true`, and
    `run_once_at` set two minutes from now in UTC. Get the value with
    `date -u -d '+2 minutes' +%Y-%m-%dT%H:%M:00Z`.
