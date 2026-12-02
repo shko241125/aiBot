@@ -48,6 +48,7 @@ python3 -m sentinel detect --layer connectivity     # 장애 감지 계층 (fetc
 | `data/population.json` | 국가별 인구 (World Bank 2025) |
 | `sentinel/model.py`, `regional.py`, `evt.py`, `pipeline.py` | 연결성 계층 (장애 감지) |
 | `config/thresholds.json` | 연결성 계층 임계값 |
+| `site/` | 웹 관제 화면: `core.js`(감지기의 JS 이식과 모의 시나리오), `app.js`, `page.html` → `python3 site/build.py`로 `index.html` 생성, `node site/test_core.js`로 시나리오 검증. 게시 주소: https://claude.ai/artifact/Fx4D6eeqs3MXjeLeQXYFtA |
 | `ledger/incidents.jsonl` | 분석했거나 분석 중인 이벤트 (분석 세션이 기록) |
 | `reports/` | 이벤트별 분석 보고서와 연간 목록 |
 

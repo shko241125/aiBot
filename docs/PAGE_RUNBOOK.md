@@ -46,7 +46,7 @@ detector. For each printed id, search both tabs for it (a `read` of the tab body
 - not in 이벤트 이력 → it needs a table row;
 - not in 분석 기록 → it needs an analysis record.
 
-If nothing is missing, reply `PAGE_SYNC=up-to-date` and stop.
+If nothing is missing in either tab, skip sections 2 and 3 and go to section 4.
 
 ## 2. Add what is missing, oldest event first
 
@@ -91,13 +91,34 @@ with `[DRILL]` keeps that mark at the start of the record's heading.
 In 이벤트 이력, the paragraph that starts with `마지막 동기화:` gives the date of the last run and
 the number of rows in the table. Rewrite it: today's date (UTC) and the new count.
 
-## 4. Reply
+## 4. Site store
 
-`PAGE_SYNC=added rows=<n> records=<m>` followed by the ids, or the reason you stopped.
+The site people open in a browser, https://claude.ai/artifact/Fx4D6eeqs3MXjeLeQXYFtA, shows the
+event history from its own data store: collection `events`, one document per event, document id =
+the event id. Write to it with the `ArtifactData` tool (load it through tool search if it is
+deferred), passing that URL. If you do not have the tool, put `site=no-tool` in your reply and go
+to section 5. Never publish or edit the site's page itself.
+
+For every `EVT-` ledger entry with status `done`, `get` its document:
+
+- absent → `set` it with these string fields, taken from the report as in section 2: `id`,
+  `onset` (`YYYY-MM-DDTHH:MM`, UTC), `tier`, `size`, `countries` (ISO codes joined by `, `), `cls`
+  and `confidence` (the Korean words of section 2), `cause` (one line), and `conclusion` (one
+  Korean sentence: the result of the analysis; it starts with `[연습] ` when the report is a drill);
+- present without a `conclusion` → `update` it with `conclusion` only, passing the `version` you
+  just read as `if_version`;
+- present with a `conclusion` → leave it.
+
+Never delete a document and never change any other field of an existing one.
+
+## 5. Reply
+
+`PAGE_SYNC=added rows=<n> records=<m> site=<k>` followed by the ids, `PAGE_SYNC=up-to-date` if
+nothing was missing anywhere, or the reason you stopped.
 
 ## Limits
 
-Edit only the two tabs named above. Never delete or reorder existing rows or records, and never
+Edit only the two tabs named above and the site store's `events` collection. Never delete or reorder existing rows or records, and never
 rewrite a row a person may have edited; if an id is present, leave its row alone. Do not edit,
 commit or push anything in the repository. Do not change scheduled tasks, settings or the
 environment. Nobody is watching, so do not ask questions.

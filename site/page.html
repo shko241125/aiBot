@@ -1,0 +1,180 @@
+<title>트래픽 이벤트 관제</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* Layout: a control-room sheet. One column of instruments, the simulation as the centre piece,
+   every reading set in mono on a 30-minute grid, as the detector sees the world. */
+:root {
+  --bg: #eef2f5; --surface: #ffffff; --sunk: #e4eaef; --ink: #14212c; --muted: #566675; --line: #cfd8e0;
+  --accent: #0b6a8f; --up: #0b6a8f; --down: #b3541e; --good: #2a7a4b; --warn: #a86a12; --crit: #b83a2b;
+  --tint: rgba(11, 106, 143, .10);
+  --sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e151b; --surface: #16202a; --sunk: #101920; --ink: #e4ecf2; --muted: #94a4b3; --line: #293642;
+  --accent: #56b8dc; --up: #56b8dc; --down: #e2925a; --good: #62c48f; --warn: #e2b256; --crit: #f07f70;
+  --tint: rgba(86, 184, 220, .14); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e151b; --surface: #16202a; --sunk: #101920; --ink: #e4ecf2; --muted: #94a4b3; --line: #293642;
+  --accent: #56b8dc; --up: #56b8dc; --down: #e2925a; --good: #62c48f; --warn: #e2b256; --crit: #f07f70;
+  --tint: rgba(86, 184, 220, .14); color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6 }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 20px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px }
+h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -.01em }
+h2 { font-size: 17px; font-weight: 600; margin: 0; text-wrap: balance }
+h3 { font-size: 13px; font-weight: 600; margin: 0; color: var(--muted) }
+p { margin: 0; max-width: 68ch }
+a { color: var(--accent) }
+.mono, td.n, .clock, .tile, .log, .chip, .stat b { font-family: var(--mono); font-variant-numeric: tabular-nums }
+.muted { color: var(--muted) } .small { font-size: 13px }
+header.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between;
+  border-bottom: 1px solid var(--line); padding-bottom: 16px }
+header.top .id { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.readout { display: flex; flex-wrap: wrap; gap: 8px 20px }
+.readout div { display: flex; flex-direction: column }
+.readout span { font-size: 11.5px; color: var(--muted); letter-spacing: .04em }
+.clock { font-size: 20px; font-weight: 500 }
+section { display: flex; flex-direction: column; gap: 14px; min-width: 0 }
+.head { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; justify-content: space-between }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px; background: var(--line);
+  border: 1px solid var(--line); border-radius: 6px; overflow: hidden }
+.stat { background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.stat span { font-size: 12px; color: var(--muted) } .stat b { font-size: 19px; font-weight: 500 } .stat i { font-style: normal; font-size: 12.5px; color: var(--muted) }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+button, select { font: inherit; font-size: 13.5px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 6px 11px; cursor: pointer }
+button:hover { border-color: var(--accent) } button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface) }
+button:disabled { opacity: .5; cursor: default }
+.sep { width: 1px; align-self: stretch; background: var(--line) }
+.two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px }
+@media (max-width: 820px) { .two { grid-template-columns: minmax(0, 1fr) } }
+.chart { display: flex; flex-direction: column; gap: 4px } .chart svg { width: 100%; height: auto; display: block }
+.flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.chip { font-size: 12px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); white-space: nowrap }
+.chip.on { border-color: var(--accent); color: var(--ink); background: var(--tint) }
+.chip.fire { border-color: var(--crit); color: var(--crit) } .chip.ok { border-color: var(--good); color: var(--good) }
+.chip.major { border-color: var(--crit); color: var(--crit) } .chip.notable { border-color: var(--warn); color: var(--warn) }
+.log { font-size: 12px; line-height: 1.55; background: var(--sunk); border-radius: 5px; padding: 10px 12px; height: 214px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere }
+.log .f { color: var(--crit) } .log .g { color: var(--good) } .log .a { color: var(--accent) }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px }
+.tile { border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; display: grid; grid-template-columns: 1fr auto; gap: 0 6px; font-size: 11.5px; background: var(--surface) }
+.tile .cc { font-weight: 500; font-size: 13px } .tile .lt { color: var(--muted); text-align: right }
+.tile svg { grid-column: 1 / -1; width: 100%; height: 34px; display: block }
+.tile .lv { grid-column: 1 / -1; color: var(--muted) }
+.tile.odd { border-color: var(--accent); background: var(--tint) } .tile.odd .lv { color: var(--ink) }
+.tile.rep { border-style: dashed; border-color: var(--warn) }
+.tile.dark { background: var(--sunk); border-color: var(--crit) } .tile.quar { background: var(--sunk); border-style: dashed }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted) }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--line) }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface) }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; background: var(--sunk) }
+tr:last-child td { border-bottom: 0 } td.n { white-space: nowrap; font-size: 12.5px } td.w { min-width: 260px }
+.pass { color: var(--good); font-weight: 600 } .fail { color: var(--crit); font-weight: 600 }
+.empty { padding: 18px 14px; color: var(--muted) }
+.filters { display: flex; flex-wrap: wrap; gap: 6px }
+.filters button { font-size: 12.5px; padding: 3px 10px; border-radius: 999px } .filters button[aria-pressed="true"] { border-color: var(--accent); background: var(--tint) }
+.steps { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 4px; max-width: 72ch }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="id">
+      <h1>트래픽 이벤트 관제</h1>
+      <p class="muted small">사람들이 인터넷을 평소와 다르게 쓰는 순간을 나라별로 감지해 원인을 기록합니다. 대상은 사회 이벤트, 달력·종교 행사, 돌발 사건, 재난입니다.</p>
+    </div>
+    <div class="readout">
+      <div><span>지금 (UTC)</span><b class="clock" id="utc">--:--:--</b></div>
+      <div><span>다음 관측 예정</span><b class="clock" id="next">--:--</b><span id="nextIn">&nbsp;</span></div>
+    </div>
+  </header>
+
+  <section aria-labelledby="h-now">
+    <div class="head"><h2 id="h-now">감지 기준과 실제 기록</h2><span class="muted small" id="dbState">이력을 불러오는 중</span></div>
+    <div class="stats">
+      <div class="stat"><span>breadth: 동시에 평소와 다른 나라 수</span><b>4 / 8개국</b><i>notable / major, 123개국 패널</i></div>
+      <div class="stat"><span>country: 한 나라의 수준 (자기 상위 1% 변동폭 대비)</span><b>2.5 / 3.8</b><i>notable / major, 1시간 연속 초과</i></div>
+      <div class="stat"><span>기록된 실제 이벤트</span><b id="kTotal">–</b><i id="kMajor">&nbsp;</i></div>
+      <div class="stat"><span>원인 분류</span><b id="kTop">–</b><i id="kMix">&nbsp;</i></div>
+    </div>
+    <p class="muted small">관측은 6시간마다(매 00:59, 06:59, 12:59, 18:59 UTC) 실행되고, 분석과 기록은 임계값을 넘었을 때만 실행됩니다. 위 시각은 설정된 일정에서 계산한 값이며 예약 시스템을 직접 읽은 것은 아닙니다.</p>
+  </section>
+
+  <section aria-labelledby="h-sim">
+    <div class="head"><h2 id="h-sim">모의 가상 테스트</h2><span class="chip" id="simClock">보정 중</span></div>
+    <p>아래 세계는 가상입니다. 24개 나라의 Search·YouTube·Maps·Gmail 사용량을 난수로 만들고, 실제 감지기와 같은 계산을 이 브라우저에서 돌립니다. 사건을 주입하면 감지, 분석, 기록까지 이어지는 과정을 볼 수 있습니다.</p>
+    <div class="panel">
+      <div class="controls" id="inject" role="group" aria-label="사건 주입"></div>
+      <div class="controls">
+        <button id="play" class="primary" disabled>일시정지</button>
+        <label class="small muted" for="speed">속도</label>
+        <select id="speed"><option value="4">1초에 2시간</option><option value="12" selected>1초에 6시간</option><option value="48">1초에 하루</option></select>
+        <button id="reset" disabled>처음 상태로</button>
+        <span class="sep"></span>
+        <div class="flow" aria-label="자동화 루프의 현재 단계">
+          <span class="chip" id="st-observe">관측</span><span class="muted">›</span><span class="chip" id="st-detect">임계값 판정</span><span class="muted">›</span><span class="chip" id="st-analyse">분석</span><span class="muted">›</span><span class="chip" id="st-record">기록</span>
+        </div>
+      </div>
+      <div class="two">
+        <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+          <div class="chart"><h3>breadth: 동시에 평소와 다른 나라 수</h3><div id="chartB"></div></div>
+          <div class="chart"><h3>country: 가장 크게 벗어난 나라의 수준</h3><div id="chartC"></div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+          <h3>진행 기록</h3>
+          <div class="log" id="log" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="tiles" id="tiles" aria-label="나라별 현재 상태"></div>
+      <div class="legend">
+        <span>막대는 왼쪽부터 Search, YouTube, Maps, Gmail의 기대 대비 변화(±100%)</span>
+        <span><i style="background:var(--tint);border-color:var(--accent)"></i>평소와 다름 (두 증거 그룹 일치)</span>
+        <span><i style="border-style:dashed;border-color:var(--warn)"></i>어제 같은 시각의 반복</span>
+        <span><i style="background:var(--sunk);border-color:var(--crit)"></i>차단 (dark)</span>
+        <span><i style="background:var(--sunk);border-style:dashed"></i>격리 중</span>
+      </div>
+    </div>
+
+    <div class="head"><h3>모의 이벤트 기록</h3><span class="muted small">가상 세계에서 감지되어 기록 단계까지 간 것</span></div>
+    <div class="scroll"><table><thead><tr><th>ID</th><th>모의 시각</th><th>등급</th><th>크기</th><th>상위 나라 (현지 시각)</th><th>패턴 판독</th></tr></thead><tbody id="simEvents"><tr><td colspan="6" class="empty">아직 없습니다. 위에서 사건을 주입해 보세요.</td></tr></tbody></table></div>
+
+    <div class="head"><h3>자동 검증: 주입한 것과 감지된 것이 맞는가</h3>
+      <span class="controls"><span class="small" id="verdict">대기 중</span><button id="verify" disabled>새 난수로 다시 검증</button></span></div>
+    <div class="scroll"><table><thead><tr><th>시나리오</th><th>기대</th><th>실제</th><th>판정</th></tr></thead><tbody id="tests"><tr><td colspan="4" class="empty">가상 세계를 보정한 뒤 일곱 가지 시나리오를 차례로 돌립니다.</td></tr></tbody></table></div>
+    <p class="muted small">패턴 판독은 제품별 변화의 방향과 현지 시각만 보고 유형을 가늠하는 첫 단계입니다. 실제 분석은 여기에 웹 검색, 경기 일정, 공휴일 달력, 지진·재난 목록 대조가 더해집니다. 가상 세계의 임계값은 실제와 같고 패널만 24개국으로 작습니다.</p>
+  </section>
+
+  <section aria-labelledby="h-hist">
+    <div class="head"><h2 id="h-hist">실제 이벤트 이력</h2><div class="filters" id="filters" role="group" aria-label="분류로 거르기"></div></div>
+    <div class="scroll"><table><thead><tr><th>시작 (UTC)</th><th>등급</th><th>크기</th><th>상위 나라</th><th>분류</th><th>원인</th><th>신뢰도</th></tr></thead>
+      <tbody id="history"><tr><td colspan="7" class="empty">이력은 분석이 끝날 때마다 여기에 쌓입니다. 불러오는 중입니다.</td></tr></tbody></table></div>
+    <p class="muted small">2026년 이력의 원인은 웹 검색 발췌문으로 대조했고 원문 페이지는 열지 못했습니다. [연습] 표시는 과거 시점을 재현해 분석 경로를 시험한 기록입니다.</p>
+  </section>
+
+  <section aria-labelledby="h-how">
+    <h2 id="h-how">판정 방법</h2>
+    <ol class="steps">
+      <li>나라·제품마다 같은 현지 요일·시각의 최근 4주 중앙값을 기대값으로 삼습니다. 평소 주와 최근 주 가운데 실제 값에 더 가까운 쪽을 씁니다.</li>
+      <li>기대 대비 편차를 그 나라 자신의 상위 1% 변동폭으로 나눕니다. 1을 넘어야 증거입니다.</li>
+      <li>서로 독립된 증거 그룹(Search·Maps, YouTube, Gmail) 가운데 두 개가 동시에 넘어야 그 나라가 평소와 다릅니다.</li>
+      <li>한 제품이 여러 시간대의 나라에서 같은 30분에 계단처럼 뛰면 데이터 문제로 보고 그 제품을 24시간 제외합니다.</li>
+      <li>두 개 이상 제품이 기대의 40% 이하면 차단으로 보고 그 나라를 14일간 판정에서 뺍니다.</li>
+      <li>어제 같은 시각에도 달랐다면 새 이벤트가 아닙니다.</li>
+    </ol>
+    <p class="small">근거와 수치, 한계는 <a href="https://claude.ai/artifact/VRMdUr8gA6GpMFLJv959QL">설계 문서</a>와 <a href="https://github.com/shko241125/aiBot/blob/ccr-d78e6bf4-x8ael9/docs/BEHAVIOUR.md">방법론</a>에 있습니다. 지진과 태풍·홍수는 나라 단위 자료에서 거의 보이지 않습니다.</p>
+  </section>
+</div>
+
+<script>
+/*__CORE__*/
+</script>
+<script>
+/*__APP__*/
+</script>
