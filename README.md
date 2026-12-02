@@ -15,6 +15,7 @@ IODA API ──▶ sensor (python3 -m sentinel detect)
 - **감지 대상**: Google 검색 트래픽 지수(`gtr`), 응답하는 /24(`ping-slash24`), 라우팅되는 /24(`bgp`), telescope source IP(`merit-nt`) — 약 250개국을 합친 전세계 시계열 4개.
 - **판정**: 계절성을 제거한 log 잔차의 robust z-score가 신호별 임계값 `k`를 1시간(연속 2 bin) 넘으면 사건.
 - **임계값**: 신호당 30일에 1건이라는 오경보 예산에서 역산. `gtr` 5.75, `ping-slash24` 9.5, `bgp` 9.5, `merit-nt` 3.5. 근거는 [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
+- **지역 계층**: 전세계 합계에 묻히는 국가 단위 차단을 잡는다. 나라별 임계는 "몇 %"도 "몇 명"도 아닌 `ρ ≥ κ·s + k·a·P^(α−1)`이고, 혼합 비율 α는 데이터에서 잰다. 인구 5천만인 나라는 응답 /24의 63% 손실에서 발화한다. 근거는 [docs/HYBRID_THRESHOLD.md](docs/HYBRID_THRESHOLD.md).
 - **분석 절차**: [docs/ANALYSIS_PLAYBOOK.md](docs/ANALYSIS_PLAYBOOK.md).
 
 ## 실행
@@ -27,7 +28,7 @@ python3 -m sentinel detect --as-of 2026-09-03T08:00 # 과거 시점 기준으로
 python3 -m unittest discover -s tests               # 테스트
 
 python3 -m sentinel fetch --cache .cache --days 196 # 재보정: 이력 내려받기 (약 6분)
-python3 -m sentinel calibrate --cache .cache        #   config/thresholds.json 갱신
+python3 -m sentinel calibrate --cache .cache        #   config/thresholds.json 갱신 (--regional-period-days 15 로 지역 계층 예산 조정)
 python3 -m sentinel backtest --cache .cache         #   그 임계값으로 이력 전체 재생
 ```
 
@@ -37,7 +38,9 @@ python3 -m sentinel backtest --cache .cache         #   그 임계값으로 이�
 |---|---|
 | `sentinel/ioda.py` | IODA API client (30분 격자) |
 | `sentinel/model.py` | 전세계 시계열, 예측, z-score, common-mode guard, 사건·incident |
+| `sentinel/regional.py` | 지역 계층: 국가별 손실, 잡음 스케일링 법칙, 절대·상대 혼합 임계 |
 | `sentinel/evt.py` | 임계값 보정 (경험적 return level, GPD) |
+| `data/population.json` | 국가별 인구 (World Bank 2025) |
 | `sentinel/pipeline.py` | 감지 실행과 ledger 대조 |
 | `config/thresholds.json` | 보정된 임계값과 보정 기록 |
 | `ledger/incidents.jsonl` | 분석했거나 분석 중인 incident (분석 세션이 기록) |

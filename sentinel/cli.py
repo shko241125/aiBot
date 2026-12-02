@@ -8,7 +8,7 @@ import os
 import sys
 import time
 
-from . import ioda, pipeline
+from . import ioda, pipeline, regional
 from .evt import calibrate_signal
 from .model import SIGNALS, attribution, find_events, merge_incidents
 
@@ -68,6 +68,7 @@ def handoff(result):
                 "events": [
                     {
                         "signal": ev["signal"],
+                        "kind": ev["kind"],
                         "direction": ev["direction"],
                         "peak_z": ev["peak_z"],
                         "threshold_k": ev["threshold_k"],
@@ -93,6 +94,49 @@ def cmd_fetch(args):
         print(f"{ds}: {len(series)} countries, {sum(len(p) for p in series.values())} points", file=sys.stderr)
 
 
+def choose_k(cal):
+    """The larger of the empirical and the GPD return level, never below the conventional 3.5
+    robust-z cut, rounded up to 0.25. A GPD shape >= 1 has no finite mean, so it is not used."""
+    candidates = [K_FLOOR, cal["empirical_k"] or K_FLOOR]
+    if cal["gpd"] and cal["gpd"]["xi"] < 1:
+        candidates.append(cal["gpd"]["return_level"])
+    return math.ceil(max(candidates) * 4) / 4
+
+
+def calibrate_regional(res, period_days):
+    """Fit each plane's noise scaling law, then set its threshold like any other signal."""
+    population = regional.load_population()
+    preps = {ds: regional.prepare(res[ds]["mat"]) for ds in regional.PLANES}
+    pop = regional.people(population, preps["ping-slash24"]["level"])
+    planes = {}
+    for ds, spec in regional.PLANES.items():
+        prep = preps[ds]
+        law = regional.fit_scaling_law(prep["noise"], population)
+        kappa = math.sqrt(2 * math.log(sum(1 for c in prep["noise"] if pop.get(c, 0) > 0)))
+        score, mask = regional.score_series(prep, pop, law, kappa, spec["guard"])
+        cal = calibrate_signal(score, "up", None, period_days, k_max=1e5)
+        k = choose_k(cal)
+        own = sorted(prep["noise"].values())
+        typical_noise = own[len(own) // 2]
+        planes[ds] = {
+            "a": round(law["a"], 5),
+            "alpha": round(law["alpha"], 4),
+            "beta": round(1 / (1 - law["alpha"]), 2),
+            "kappa": round(kappa, 3),
+            "k": k,
+            "regions_in_fit": law["regions"],
+            "min_population": round(regional.min_population(law, k)),
+            "masked_common_mode_bins": sum(mask),
+            # relative deficit needed by a region of this population with typical own noise
+            "threshold_pct_by_population": {
+                label: round(min(regional.region_threshold(law, kappa, k, p, typical_noise), 9.99) * 100, 1)
+                for label, p in (("1M", 1e6), ("10M", 1e7), ("100M", 1e8), ("1B", 1e9))
+            },
+            "calibration": cal,
+        }
+    return {"period_days_per_plane": period_days, "population": "data/population.json", "planes": planes}
+
+
 def cmd_calibrate(args):
     start = end = None
     for ds in pipeline.ORDER:
@@ -106,19 +150,16 @@ def cmd_calibrate(args):
         "merge_bins": 8,
         "calibrated_at": pipeline.iso(time.time()),
         "history": {"from": pipeline.iso(start), "until": pipeline.iso(end)},
-        "expected_events_per_30d_total": round(30 / args.period_days * n_signals, 2),
+        "expected_events_per_30d_total": round(
+            30 / args.period_days * n_signals + 30 / args.regional_period_days * len(regional.PLANES), 2
+        ),
         "signals": {},
     }
     for ds, r in res.items():
         cal = calibrate_signal(r["z"], SIGNALS[ds]["sides"], r["mask"], args.period_days)
         sig = sorted(v for v in r["sigma"] if v is not None)
         sigma = sig[len(sig) // 2]
-        # conservative choice: the larger of the empirical and the GPD return level,
-        # never below the conventional 3.5 robust-z outlier cut; rounded up to 0.25.
-        candidates = [K_FLOOR, cal["empirical_k"] or K_FLOOR]
-        if cal["gpd"]:
-            candidates.append(cal["gpd"]["return_level"])
-        k = math.ceil(max(candidates) * 4) / 4
+        k = choose_k(cal)
         config["signals"][ds] = {
             "k": k,
             "sides": SIGNALS[ds]["sides"],
@@ -129,6 +170,7 @@ def cmd_calibrate(args):
             "masked_common_mode_bins": sum(r["mask"]),
             "calibration": cal,
         }
+    config["regional"] = calibrate_regional(res, args.regional_period_days)
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w") as fh:
         json.dump(config, fh, indent=2)
@@ -138,6 +180,12 @@ def cmd_calibrate(args):
         print(
             f"{ds:13s} k={c['k']:<6} sigma={c['sigma_pct_median']}%  min_drop={c['min_detectable_drop_pct']}%  "
             f"gpd={cal['gpd']}  P(exceed 3.5)={cal['exceed_frac_at_3p5']} (gaussian {cal['gaussian_frac_at_3p5']})"
+        )
+    for ds, c in config["regional"]["planes"].items():
+        print(
+            f"{ds + '/regional':22s} k={c['k']:<7} sigma_people = {c['a']} * P^{c['alpha']}  beta={c['beta']}  "
+            f"kappa={c['kappa']}  min_population={c['min_population']:,}  threshold%={c['threshold_pct_by_population']}  "
+            f"emp={c['calibration']['empirical_k']} gpd={c['calibration']['gpd']}"
         )
 
 
@@ -165,13 +213,26 @@ def cmd_backtest(args):
             )
         events += found
         print(f"{ds:13s} k={k:<6} events={len(found):3d}  masked_common_mode_bins={sum(r['mask'])}")
+    reg = pipeline.regional_layer(res, config.get("regional"))
+    for ds in reg:
+        found = pipeline.regional_events(res, reg, ds, reg[ds]["score"], config["persist"], config["merge_bins"])
+        events += found
+        print(f"{ds + '/regional':22s} k={reg[ds]['law']['k']:<7} events={len(found):3d}  masked_common_mode_bins={sum(reg[ds]['mask'])}")
     incidents = merge_incidents(events, config["merge_bins"])
     print(f"\n{len(incidents)} incidents in {days:.0f} evaluated days = {len(incidents) / days * 30:.2f} per 30 days\n")
     for inc in incidents:
         print(f"{pipeline.iso(t2e(inc['onset']))}  {(inc['end'] - inc['onset'] + 1) / 2:5.1f} h")
         for ev in inc["events"]:
-            top = ", ".join(f"{a['country']} {a['share']:.0%} ({a['change_pct']:+.0f}%)" for a in ev["top"])
-            print(f"    {ev['signal']:13s} z={ev['peak_z']:+8.1f}  world {ev['change']:+7.3f}%   {top}")
+            if ev.get("kind") == "regional":
+                top = ", ".join(
+                    f"{a['country']} {a['change_pct']:+.0f}% (needs {a['threshold_pct']:+.0f}%, {a['people_equiv_m']:.1f}M people-equiv)"
+                    for a in ev["attribution"][:3]
+                )
+                seen = ", ".join(f"{o} {v['change_pct']:+.0f}%" for o, v in ev["supporting"].items())
+                print(f"    {ev['signal']:22s} score={ev['peak_z']:8.1f}  {top}   | same country elsewhere: {seen}")
+            else:
+                top = ", ".join(f"{a['country']} {a['share']:.0%} ({a['change_pct']:+.0f}%)" for a in ev["top"])
+                print(f"    {ev['signal']:22s} z={ev['peak_z']:+8.1f}  world {ev['change']:+7.3f}%   {top}")
 
 
 def cmd_ledger(args):
@@ -215,6 +276,7 @@ def main(argv=None):
     p = sub.add_parser("calibrate", help="derive thresholds from a history dump")
     p.add_argument("--cache", required=True)
     p.add_argument("--period-days", type=float, default=30.0)
+    p.add_argument("--regional-period-days", type=float, default=30.0)
     p.add_argument("--out", default=CONFIG)
     p.set_defaults(func=cmd_calibrate)
 

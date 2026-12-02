@@ -253,7 +253,7 @@ def attribution(mat, panel, t, direction, contrib=None, top=8):
 
 def find_events(z, k, sides, persist=2, merge=8, mask=None):
     """Events = runs of >= `persist` consecutive bins beyond +-k on the same side;
-    runs closer than `merge` bins (4 h) are one event."""
+    runs closer than `merge` bins (4 h) are one event. `sides`: "down", "up" or "both"."""
     runs = []
     start = None
     sign = 0
@@ -261,9 +261,9 @@ def find_events(z, k, sides, persist=2, merge=8, mask=None):
         v = z[t] if t < len(z) else None
         s = 0
         if v is not None and not (mask and mask[t]):
-            if v <= -k:
+            if v <= -k and sides != "up":
                 s = -1
-            elif v >= k and sides == "both":
+            elif v >= k and sides != "down":
                 s = 1
         if s != sign:
             if sign and t - start >= persist:

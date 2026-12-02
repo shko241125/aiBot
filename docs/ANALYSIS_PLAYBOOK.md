@@ -71,6 +71,17 @@ Decide this first; most of the remaining work depends on it.
 | `gtr` moves in most countries at once, other planes flat | Google-side event or a calendar effect (holiday, DST change, major broadcast) |
 | `bgp` drop dominated by one country with a tiny per-country percentage in US | large legacy address blocks being withdrawn/re-announced, usually no user impact |
 
+Events come in two kinds. A `world` event is a shift of the world total, with `peak_z` in robust
+sigmas. A `regional` event (`signal` ends in `/regional`) is a deep loss inside one or a few
+countries that the world total would hide; its `peak_z` is the regional score, and each entry of
+`top_countries` gives the country's change, the change it needed to fire (`threshold_pct`) and the
+loss in people-equivalents. `supporting` shows how the lead country moved on the other planes at
+the same time: a regional `ping-slash24` event with `gtr` flat means probes were lost but users
+were not, which is a path or measurement problem rather than an outage people felt.
+
+If the ledger already holds the same country with the same classification within the last 14 days
+(recurring exam shutdowns are the usual case), keep the report short and refer to the earlier one.
+
 ## 4. Localise
 
 Take the top countries from the event's `top_countries`.

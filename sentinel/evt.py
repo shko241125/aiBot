@@ -64,14 +64,16 @@ def calibrate_signal(z, sides, mask, period_days, persist=2, merge=8, k_min=3.0,
             "return_level": round(return_level(u, xi, sigma, n_u / days, period_days), 2),
         }
     tail = 1.0 if sides == "both" else 0.5
+
+    def beyond(v):
+        return (v <= -3.5 and sides != "up") or (v >= 3.5 and sides != "down")
+
     return {
         "days": round(days, 1),
         "budget_events": round(budget, 2),
         "empirical_k": empirical,
         "gpd": gpd,
         "curve": [{"k": k, "events": n, "per_30d": round(n / days * 30, 2)} for k, n in counts[::6]],
-        "exceed_frac_at_3p5": round(
-            sum(1 for v in z if v is not None and (v <= -3.5 or (sides == "both" and v >= 3.5))) / valid, 5
-        ),
+        "exceed_frac_at_3p5": round(sum(1 for v in z if v is not None and beyond(v)) / valid, 5),
         "gaussian_frac_at_3p5": round(gaussian_two_sided(3.5) * tail, 5),
     }
