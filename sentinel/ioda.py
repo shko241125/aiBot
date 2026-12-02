@@ -60,8 +60,11 @@ def _rebin(points, step):
     return {ts: sum(v) / len(v) for ts, v in acc.items()}
 
 
-def fetch_signal(datasource, start, end, codes=None, entity_type="country"):
+def fetch_signal(datasource, start, end, codes=None, entity_type="country", product=None):
     """Return {entity_code: {bin_start_epoch: value}} on the 30-minute grid.
+
+    `product` selects one Google product of the `gtr` datasource (WEB_SEARCH, YOUTUBE, MAPS,
+    GMAIL, ...); without it the server returns WEB_SEARCH.
 
     `maxPoints` makes the server average native samples into coarser bins
     (verified: a bin's value is the mean of the native samples in [t, t+step)).
@@ -70,15 +73,16 @@ def fetch_signal(datasource, start, end, codes=None, entity_type="country"):
     end -= end % BIN
     codes = codes or country_codes()
     series = {}
+    want = product or "WEB_SEARCH"
     t = start
     while t < end:
         u = min(t + CHUNK, end)
-        body = get(
-            f"/signals/raw/{entity_type}/{','.join(codes)}",
-            {"from": t, "until": u, "datasource": datasource, "maxPoints": max(1, (u - t) // BIN)},
-        )
+        params = {"from": t, "until": u, "datasource": datasource, "maxPoints": max(1, (u - t) // BIN)}
+        if datasource == "gtr" and want != "WEB_SEARCH":
+            params["sourceParams"] = want
+        body = get(f"/signals/raw/{entity_type}/{','.join(codes)}", params)
         for s in _flatten(body["data"]):
-            if datasource == "gtr" and (s.get("subtype") or "WEB_SEARCH") != "WEB_SEARCH":
+            if datasource == "gtr" and (s.get("subtype") or "WEB_SEARCH") != want:
                 continue
             pts = {
                 s["from"] + i * s["step"]: v

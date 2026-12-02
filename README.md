@@ -1,50 +1,55 @@
 # aiBot — 전세계 인터넷 트래픽 sentinel
 
-전세계 인터넷의 네 가지 관측면을 감시하다가, 보정된 임계값을 넘으면 원인 분석 작업을 발화시키는 감지기.
+사람들이 인터넷을 **평소와 다르게 쓰는 순간**을 나라별로 감시하다가, 보정된 임계값을 넘으면 원인 분석 작업을 발화시키는 감지기. 목적은 장애가 아니라 사회 이벤트(월드컵·올림픽·공연·선거), 달력·종교 행사, 돌발 사건, 재난을 찾는 것이다.
 
 ```
 IODA API ──▶ sensor (python3 -m sentinel detect)
                 │  QUIET / DEGRADED → 종료
                 │  FIRE → 분석 작업을 발화 (시간 예약 없음, 호출될 때만 실행)
                 ▼
-          analysis 세션 ──▶ reports/<INCIDENT_ID>.md, ledger/incidents.jsonl
+          analysis 세션 ──▶ reports/<EVENT_ID>.md, ledger/incidents.jsonl
                 ▲                                   │
                 └────── sensor가 ledger를 읽어 중복 발화 방지 ◀──┘
 ```
 
-- **감지 대상**: Google 검색 트래픽 지수(`gtr`), 응답하는 /24(`ping-slash24`), 라우팅되는 /24(`bgp`), telescope source IP(`merit-nt`) — 약 250개국을 합친 전세계 시계열 4개.
-- **판정**: 계절성을 제거한 log 잔차의 robust z-score가 신호별 임계값 `k`를 1시간(연속 2 bin) 넘으면 사건.
-- **임계값**: 신호당 30일에 1건이라는 오경보 예산에서 역산. `gtr` 5.75, `ping-slash24` 9.5, `bgp` 9.5, `merit-nt` 3.5. 근거는 [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
-- **지역 계층**: 전세계 합계에 묻히는 국가 단위 차단을 잡는다. 나라별 임계는 "몇 %"도 "몇 명"도 아닌 `ρ ≥ κ·s + k·a·P^(α−1)`이고, 혼합 비율 α는 데이터에서 잰다. 인구 5천만인 나라는 응답 /24의 63% 손실에서 발화한다. 근거는 [docs/HYBRID_THRESHOLD.md](docs/HYBRID_THRESHOLD.md).
+- **감지 대상**: Google 4개 제품(Search, YouTube, Maps, Gmail)의 나라별 사용량, 인구 500만 이상 123개국. 제품마다 사람들이 하는 일(찾기·보기·이동·업무)이 달라서, 이벤트는 손실이 아니라 제품 간 패턴으로 나타난다.
+- **판정**: 현지 시각 기준 주간 기대값 대비 편차를 그 나라 자신의 꼬리(상위 1%)로 나눈다. 서로 독립된 증거 그룹 2개가 동시에 넘어야 그 나라가 "평소와 다르다".
+- **임계값**: 통계량당 연간 이벤트 수 예산에서 역산. `breadth`(동시에 평소와 다른 나라 수) 4개국 notable / 8개국 major, `country`(한 나라의 수준) 2.5 notable / 3.8 major. 증가와 감소를 같은 기준으로 센다. 근거는 [docs/BEHAVIOUR.md](docs/BEHAVIOUR.md).
+- **2026년 결과**: 49건(major 15건) — 달력·종교 25, 사회 이벤트 15, 인프라 장애 3, 돌발 사건 1, 재난 1, 미확인 4. 목록은 [reports/2026-societal-events.md](reports/2026-societal-events.md).
+- **알려진 한계**: 지진·태풍·홍수는 국가 단위 자료에서 거의 보이지 않는다(M6.5 이상 지진 23건 중 뚜렷한 반응은 베네수엘라 1개 사건).
 - **분석 절차**: [docs/ANALYSIS_PLAYBOOK.md](docs/ANALYSIS_PLAYBOOK.md).
+- **장애 감지(이전 목적)**: 연결성 4개 신호와 지역 계층은 그대로 남아 있고 `--layer connectivity`로 실행한다. 근거는 [docs/METHODOLOGY.md](docs/METHODOLOGY.md), [docs/HYBRID_THRESHOLD.md](docs/HYBRID_THRESHOLD.md). sensor는 더 이상 이 계층으로 발화하지 않는다.
 
 ## 실행
 
 Python 3 표준 라이브러리만 사용한다. `api.ioda.inetintel.cc.gatech.edu`에 접근할 수 있어야 한다.
 
 ```
-python3 -m sentinel detect                          # 현재 상태 평가 (약 2분). 마지막 줄: SENTINEL_STATUS=QUIET|FIRE|DEGRADED ...
-python3 -m sentinel detect --as-of 2026-09-03T08:00 # 과거 시점 기준으로 재현
-python3 -m unittest discover -s tests               # 테스트
+python3 -m sentinel detect                          # 현재 상태 평가 (약 3분). 마지막 줄: SENTINEL_STATUS=QUIET|FIRE|DEGRADED ...
+python3 -m sentinel detect --as-of 2026-07-19T23:30 # 과거 시점 기준으로 재현 (월드컵 결승)
+python3 -m unittest discover -s tests               # 테스트 (52개)
 
-python3 -m sentinel fetch --cache .cache --days 196 # 재보정: 이력 내려받기 (약 6분)
-python3 -m sentinel calibrate --cache .cache        #   config/thresholds.json 갱신 (--regional-period-days 15 로 지역 계층 예산 조정)
+python3 -m sentinel fetch --cache .cache --days 400 # 재보정: 4개 제품의 이력 내려받기
+python3 -m sentinel calibrate --cache .cache        #   config/behaviour.json 갱신 (--notable-per-year, --major-per-year 로 예산 조정)
 python3 -m sentinel backtest --cache .cache         #   그 임계값으로 이력 전체 재생
+
+python3 -m sentinel detect --layer connectivity     # 장애 감지 계층 (fetch, calibrate, backtest에도 같은 옵션)
 ```
 
 ## 구성
 
 | 경로 | 내용 |
 |---|---|
-| `sentinel/ioda.py` | IODA API client (30분 격자) |
-| `sentinel/model.py` | 전세계 시계열, 예측, z-score, common-mode guard, 사건·incident |
-| `sentinel/regional.py` | 지역 계층: 국가별 손실, 잡음 스케일링 법칙, 절대·상대 혼합 임계 |
-| `sentinel/evt.py` | 임계값 보정 (경험적 return level, GPD) |
+| `sentinel/ioda.py` | IODA API client (30분 격자, Google 제품 선택) |
+| `sentinel/behaviour.py` | 행동 계층: 현지 시각 기대값, 자기 꼬리, 증거 그룹, hold·격리·반복 억제 |
+| `sentinel/watch.py` | 행동 계층의 감지 실행, 이벤트 묘사, 임계값 보정, ledger 대조 |
+| `config/behaviour.json` | 행동 계층 임계값, 패널, 나라·제품별 꼬리 |
+| `data/utc_offsets.json` | 나라별 UTC offset과 전환 시각 (IANA tz database, `tools/utc_offsets.py`로 생성, 2029년까지) |
 | `data/population.json` | 국가별 인구 (World Bank 2025) |
-| `sentinel/pipeline.py` | 감지 실행과 ledger 대조 |
-| `config/thresholds.json` | 보정된 임계값과 보정 기록 |
-| `ledger/incidents.jsonl` | 분석했거나 분석 중인 incident (분석 세션이 기록) |
-| `reports/` | incident별 분석 보고서 (분석 세션이 기록) |
+| `sentinel/model.py`, `regional.py`, `evt.py`, `pipeline.py` | 연결성 계층 (장애 감지) |
+| `config/thresholds.json` | 연결성 계층 임계값 |
+| `ledger/incidents.jsonl` | 분석했거나 분석 중인 이벤트 (분석 세션이 기록) |
+| `reports/` | 이벤트별 분석 보고서와 연간 목록 |
 
 ## 예약 작업
 
@@ -68,8 +73,8 @@ sensor 세션 ── detect ── FIRE일 때만 ──▶ traffic-sentinel-ana
 | traffic-sentinel-analyst (standing) (세션) | 깨워질 때 | [docs/ANALYSIS_PLAYBOOK.md](docs/ANALYSIS_PLAYBOOK.md): 원인 분석, 보고서와 ledger를 push |
 
 - 감지는 표본을 떠야 하므로 sensor는 주기적으로 돌지만, 분석 예약은 임계값 초과라는 사건이 있을 때만 실행 시각을 얻는다.
-- `detect`는 최근 12시간 안에 끝난 incident까지 보고하므로 sensor 주기는 놓침이 아니라 감지 지연만 좌우한다. 주기를 12시간보다 길게 잡으면 `--lookback-hours`도 늘려야 한다.
+- `detect`는 최근 12시간 안에 끝난 이벤트까지 보고하므로 sensor 주기는 놓침이 아니라 감지 지연만 좌우한다. 주기를 12시간보다 길게 잡으면 `--lookback-hours`도 늘려야 한다.
 - 전용 세션을 쓰는 이유(2026-12-01 drill에서 확인): 예약 작업이 직접 띄운 새 세션, 그리고 예약을 즉시 실행("fire")해서 생기는 새 세션에는 다른 예약을 다루는 도구도 이 repo에 push할 권한도 없다. repo를 연결해 만든 세션에는 둘 다 있고, 예약된 실행은 그 세션으로 전달된다.
 - 두 예약의 지시문은 묶인 세션 안에서만 바꿀 수 있다. 그래서 절차는 지시문이 아니라 위 두 문서에 둔다.
 - 멈추려면 sensor 예약 작업을 비활성화한다. 전용 세션을 지우거나 보관하면 그 세션을 깨우는 예약도 갈 곳을 잃는다.
-- 연습: sensor 세션에 `SENSOR TICK`과 `DRILL as_of=2026-09-03T08:00` 두 줄을 보내면 그 시점의 감지를 재현하고, `FIRE`면 실제처럼 분석 예약을 장전한다. 과거 incident의 분석까지 재현하려면 analyst 세션에 같은 `DRILL` 줄과 sensor가 답한 hand-off를 보낸다. `reports/INC-20260902T1330Z.md`가 그렇게 만들어진 보고서다.
+- 연습: sensor 세션에 `SENSOR TICK`과 `DRILL as_of=2026-07-19T23:30` 두 줄을 보내면 그 시점의 감지를 재현하고, `FIRE`면 실제처럼 분석 예약을 장전한다. 과거 incident의 분석까지 재현하려면 analyst 세션에 같은 `DRILL` 줄과 sensor가 답한 hand-off를 보낸다. `reports/INC-20260902T1330Z.md`가 (이전 연결성 계층에서) 그렇게 만들어진 보고서다.

@@ -11,8 +11,9 @@ From the repository root, on the default branch with the latest code, run:
 python3 -m sentinel detect --handoff /tmp/handoff.json > /tmp/detect.json; tail -n 1 /tmp/detect.json
 ```
 
-It takes about two minutes and needs only the Python standard library. The printed line looks like
-`SENTINEL_STATUS=<status> new_incidents=<n> as_of=<time> [stale=...]`.
+It takes about three minutes and needs only the Python standard library. It looks for societal
+events in how people use the Internet (what it measures: `docs/BEHAVIOUR.md`). The printed line
+looks like `SENTINEL_STATUS=<status> new_incidents=<n> as_of=<time> [stale=...]`.
 
 If the command fails, run it once more. If it fails again, reply with the last line of the error and stop.
 

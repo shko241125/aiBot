@@ -8,12 +8,14 @@ import os
 import sys
 import time
 
-from . import ioda, pipeline, regional
+from . import behaviour, ioda, pipeline, regional, watch
 from .evt import calibrate_signal
 from .model import SIGNALS, attribution, find_events, merge_incidents
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CONFIG = os.path.join(ROOT, "config", "thresholds.json")
+CONFIG = os.path.join(ROOT, "config", "thresholds.json")  # connectivity layer
+BEHAVIOUR_CONFIG = os.path.join(ROOT, "config", "behaviour.json")
+BUDGETS = {"notable": 24, "major": 6}  # trusted events per year, per statistic
 LEDGER = os.path.join(ROOT, "ledger", "incidents.jsonl")
 K_FLOOR = 3.5  # Iglewicz & Hoaglin's modified z-score cut: never go below the textbook value
 
@@ -33,9 +35,23 @@ def read_ledger(path):
         return [json.loads(line) for line in fh if line.strip()]
 
 
+def config_path(args):
+    return args.config or (BEHAVIOUR_CONFIG if args.layer == "behaviour" else CONFIG)
+
+
 def cmd_detect(args):
-    with open(args.config) as fh:
+    with open(config_path(args)) as fh:
         config = json.load(fh)
+    if args.layer == "behaviour":
+        result = watch.detect(config, parse_time(args.as_of), args.cache, args.lookback_hours, read_ledger(args.ledger))
+        print(json.dumps(result, indent=2))
+        if args.handoff:
+            with open(args.handoff, "w") as fh:
+                json.dump(watch.handoff(result), fh, separators=(",", ":"))
+        line = f"SENTINEL_STATUS={result['status']} new_incidents={len(result['fire'])} as_of={result['as_of']}"
+        stale = [f"{name}@{p['last_bin']}" for name, p in result["products"].items() if p["stale"]]
+        print(line + (" stale=" + ",".join(stale) if stale else ""))
+        return
     result = pipeline.detect(
         config,
         as_of=parse_time(args.as_of),
@@ -88,6 +104,12 @@ def cmd_fetch(args):
     end -= end % 86400
     start = end - args.days * 86400
     codes = ioda.country_codes()
+    if args.layer == "behaviour":
+        for name, product in behaviour.PRODUCTS.items():
+            series = ioda.fetch_signal("gtr", start, end, codes, product=product)
+            ioda.save_cache(args.cache, watch.cache_name(product), series, start, end)
+            print(f"{name}: {len(series)} countries, {sum(len(p) for p in series.values())} points", file=sys.stderr)
+        return
     for ds in pipeline.ORDER:
         series = ioda.fetch_signal(ds, start, end, codes)
         ioda.save_cache(args.cache, ds, series, start, end)
@@ -137,7 +159,51 @@ def calibrate_regional(res, period_days):
     return {"period_days_per_plane": period_days, "population": "data/population.json", "planes": planes}
 
 
+def print_incident(inc):
+    stats = ", ".join(f"{s['statistic']} {s['peak']} (>= {s['threshold_' + s['tier']]})" for s in inc["statistics"])
+    hold = f"  [left out, being re-based: {', '.join(inc['data_hold'])}]" if inc["data_hold"] else ""
+    print(f"{inc['onset']}  {inc['duration_hours']:5.1f} h  {inc['tier']:7s}  {inc['countries_involved']:3d} countries  {stats}{hold}")
+    for c in inc["countries"][:5]:
+        fp = " ".join(f"{k[0].upper()}{v:+d}" if v is not None else f"{k[0].upper()} ." for k, v in c["change_pct"].items())
+        print(f"      {c['country']} level {c['level']:5.2f} at {c['local_time']} local  {fp}")
+
+
+def calibrate_behaviour(args):
+    budgets = {"notable": args.notable_per_year, "major": args.major_per_year}
+    config, _, _ = watch.calibrate(args.cache, budgets, parse_time(args.scored_from))
+    out = args.out or BEHAVIOUR_CONFIG
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w") as fh:
+        json.dump(config, fh, indent=1)
+        fh.write("\n")
+    h = config["history"]
+    print(f"panel: {len(config['panel'])} countries; scored {h['scored_days']} days from {h['scored_from']}")
+    for stat, th in config["thresholds"].items():
+        print(f"{stat:8s} {th}  events in scored period: {config['events_in_scored_period'][stat]}")
+
+
+def backtest_behaviour(args):
+    """Replay a history dump: which events would have fired?"""
+    with open(config_path(args)) as fh:
+        config = json.load(fh)
+    start, end = watch.cache_span(args.cache)
+    res = watch.run(watch.load_products(start, end, args.cache), start, end, config["panel"], config["tails"])
+    first = (max(parse_time(args.scored_from) or 0, start + watch.WARMUP_DAYS * 86400) - start) // ioda.BIN
+    incidents = watch.find(res, config["thresholds"], config["persist"], config["merge_bins"], first=first)
+    items = [watch.describe(res, inc, config["thresholds"]) for inc in incidents]
+    if args.json:
+        with open(args.json, "w") as fh:
+            json.dump(items, fh, indent=1)
+    days = sum(1 for v in res["breadth"][first:] if v is not None) / 48
+    print(f"{len(items)} events in {days:.0f} scored days = {len(items) / days * 365:.1f} per year "
+          f"({sum(1 for i in items if i['tier'] == 'major')} major)\n")
+    for inc in items:
+        print_incident(inc)
+
+
 def cmd_calibrate(args):
+    if args.layer == "behaviour":
+        return calibrate_behaviour(args)
     start = end = None
     for ds in pipeline.ORDER:
         _, s, e = ioda.load_cached(args.cache, ds)
@@ -171,8 +237,9 @@ def cmd_calibrate(args):
             "calibration": cal,
         }
     config["regional"] = calibrate_regional(res, args.regional_period_days)
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
-    with open(args.out, "w") as fh:
+    out = args.out or CONFIG
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w") as fh:
         json.dump(config, fh, indent=2)
         fh.write("\n")
     for ds, c in config["signals"].items():
@@ -191,7 +258,9 @@ def cmd_calibrate(args):
 
 def cmd_backtest(args):
     """Replay the whole history dump: which incidents would have fired?"""
-    with open(args.config) as fh:
+    if args.layer == "behaviour":
+        return backtest_behaviour(args)
+    with open(config_path(args)) as fh:
         config = json.load(fh)
     start = end = None
     for ds in pipeline.ORDER:
@@ -258,9 +327,16 @@ def cmd_ledger(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="sentinel", description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
+    layer = argparse.ArgumentParser(add_help=False)
+    layer.add_argument(
+        "--layer",
+        choices=["behaviour", "connectivity"],
+        default="behaviour",
+        help="behaviour: societal events in how people use the Internet (default); connectivity: outages",
+    )
+    layer.add_argument("--config", help="thresholds file (default: the layer's file under config/)")
 
-    p = sub.add_parser("detect", help="evaluate the latest settled bins and report new incidents")
-    p.add_argument("--config", default=CONFIG)
+    p = sub.add_parser("detect", parents=[layer], help="evaluate the latest settled bins and report new incidents")
     p.add_argument("--ledger", default=LEDGER)
     p.add_argument("--as-of", help="evaluate as of this UTC time (YYYY-MM-DDTHH:MM or epoch)")
     p.add_argument("--cache", help="read history from a `fetch` dump instead of the network")
@@ -268,21 +344,25 @@ def main(argv=None):
     p.add_argument("--handoff", help="also write a compact summary of new incidents to this file")
     p.set_defaults(func=cmd_detect)
 
-    p = sub.add_parser("fetch", help="download history for calibration")
+    p = sub.add_parser("fetch", parents=[layer], help="download history for calibration")
     p.add_argument("--days", type=int, default=196)
     p.add_argument("--cache", required=True)
     p.set_defaults(func=cmd_fetch)
 
-    p = sub.add_parser("calibrate", help="derive thresholds from a history dump")
+    p = sub.add_parser("calibrate", parents=[layer], help="derive thresholds from a history dump")
     p.add_argument("--cache", required=True)
-    p.add_argument("--period-days", type=float, default=30.0)
+    p.add_argument("--period-days", type=float, default=30.0, help="connectivity: one event per signal per this many days")
     p.add_argument("--regional-period-days", type=float, default=30.0)
-    p.add_argument("--out", default=CONFIG)
+    p.add_argument("--notable-per-year", type=float, default=BUDGETS["notable"], help="behaviour: events per statistic")
+    p.add_argument("--major-per-year", type=float, default=BUDGETS["major"])
+    p.add_argument("--scored-from", help="behaviour: first UTC time that counts towards the budget")
+    p.add_argument("--out")
     p.set_defaults(func=cmd_calibrate)
 
-    p = sub.add_parser("backtest", help="replay a history dump with the current thresholds")
+    p = sub.add_parser("backtest", parents=[layer], help="replay a history dump with the current thresholds")
     p.add_argument("--cache", required=True)
-    p.add_argument("--config", default=CONFIG)
+    p.add_argument("--scored-from")
+    p.add_argument("--json", help="behaviour: also write the events to this file")
     p.set_defaults(func=cmd_backtest)
 
     p = sub.add_parser("ledger", help="claim or update an incident so it is not fired twice")
