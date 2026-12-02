@@ -71,6 +71,8 @@ sensor 세션 ── detect ── FIRE일 때만 ──▶ traffic-sentinel-ana
 | traffic-sentinel-sensor (standing) (세션) | 깨워질 때 | [docs/SENSOR_RUNBOOK.md](docs/SENSOR_RUNBOOK.md): `detect` 실행, `FIRE`면 analysis 예약을 장전 |
 | traffic-sentinel-analysis (예약 작업) | **자체 시간 조건 없음.** sensor가 장전했을 때 한 번 | analyst 세션을 깨운다 |
 | traffic-sentinel-analyst (standing) (세션) | 깨워질 때 | [docs/ANALYSIS_PLAYBOOK.md](docs/ANALYSIS_PLAYBOOK.md): 원인 분석, 보고서와 ledger를 push |
+| traffic-sentinel-page-sync (예약 작업) | **자체 시간 조건 없음.** analyst가 분석을 마치고 장전했을 때 한 번 | page-keeper 세션을 깨운다 |
+| traffic-sentinel-page-keeper (standing) (세션) | 깨워질 때 | [docs/PAGE_RUNBOOK.md](docs/PAGE_RUNBOOK.md): ledger·보고서에 있고 Page에 없는 이벤트를 [Page](https://claude.ai/artifact/VRMdUr8gA6GpMFLJv959QL)의 이력 표와 분석 기록에 추가 |
 
 - 감지는 표본을 떠야 하므로 sensor는 주기적으로 돌지만, 분석 예약은 임계값 초과라는 사건이 있을 때만 실행 시각을 얻는다.
 - `detect`는 최근 12시간 안에 끝난 이벤트까지 보고하므로 sensor 주기는 놓침이 아니라 감지 지연만 좌우한다. 주기를 12시간보다 길게 잡으면 `--lookback-hours`도 늘려야 한다.

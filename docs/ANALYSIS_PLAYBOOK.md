@@ -15,8 +15,8 @@ every later wake-up. So run section 1 yourself (one command) and, if it shows no
 stop there. If there is an event, do not analyse it yourself: start one subagent (Agent tool,
 general-purpose) and tell it to read this file and carry out sections 1 to 7 for that event,
 passing along any `DRILL as_of=<time>` line you received. It works in the same checkout with the
-same push access. When it finishes, reply with its closing summary and nothing more. Only if you
-cannot start a subagent, do the work yourself.
+same push access. When it finishes, do section 8 yourself (one tool call), then reply with its
+closing summary and nothing more. Only if you cannot start a subagent, do the work yourself.
 
 If you are that subagent: skip this section and continue below.
 
@@ -156,3 +156,19 @@ git add ledger/incidents.jsonl reports/ && git commit -m "Analyse <EVENT_ID>: <c
 
 End with a short Korean summary: the one-line conclusion, the classification and confidence,
 and the report path.
+
+## 8. Hand over to the Page
+
+The event history people read is a document kept by another standing session. After the push,
+arm its scheduled task so that it copies the new entry:
+
+1. Call `list_triggers` with `include_completed: true` and find the task named
+   `traffic-sentinel-page-sync`. If there is none, say `page sync task missing` and finish.
+2. If it is already armed (`enabled` is true and `run_once_at` is in the future), leave it.
+3. Otherwise call `update_trigger` with its `trigger_id`, `enabled: true`, and `run_once_at` two
+   minutes from now in UTC (`date -u -d '+2 minutes' +%Y-%m-%dT%H:%M:00Z`). Pass nothing else:
+   never `prompt`, never `cron_expression`.
+
+This step is done by the standing analyst session, not by a subagent. If the tools are not
+available, say so in the closing summary; the analysis itself is complete without it, and the
+next hand-over copies whatever was missed.
