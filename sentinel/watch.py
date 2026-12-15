@@ -3,7 +3,7 @@
 import math
 import time
 
-from . import behaviour, catalog
+from . import behaviour, catalog, followup
 from .ioda import BIN, fetch_signal, load_cached
 from .model import DAY, find_events, merge_incidents, to_matrix
 from .regional import load_population
@@ -152,7 +152,7 @@ def detect(config, as_of=None, cache_dir=None, lookback_hours=12, ledger=None):
     live_groups = sum(1 for g in behaviour.GROUPS if any(not products[p]["stale"] for p in g if p in products))
     first = max(0, n - lookback_hours * 2)
     ledger = ledger or []
-    result = {"as_of": iso(now), "layer": "behaviour", "status": "DEGRADED", "fire": [], "known": [], "products": products}
+    result = {"as_of": iso(now), "layer": "behaviour", "status": "DEGRADED", "fire": [], "known": [], "revisits": [], "products": products}
     cut = min(newest) if live_groups >= 2 else 0  # the newest bin may still be filling: settled bins only
     fire, known = [], []
     if live_groups >= 2:
@@ -191,7 +191,8 @@ def detect(config, as_of=None, cache_dir=None, lookback_hours=12, ledger=None):
         result["catalog_sources_failed"] = failed
     if live_groups >= 2 or fire:
         result["status"] = "FIRE" if fire else "QUIET"
-    result.update(fire=fire, known=known)
+    # analysed events whose figures are checked again (sentinel/followup.py)
+    result.update(fire=fire, known=known, revisits=followup.due(ledger, now))
     return result
 
 
@@ -220,7 +221,7 @@ def handoff(result):
                 top_countries=[c["country"] for c in inc["countries"][:3]],
             )
         out.append(item)
-    return {"incidents": out}
+    return {"incidents": out, "revisits": [r["id"] for r in result.get("revisits", [])]}
 
 
 def cache_span(cache_dir):

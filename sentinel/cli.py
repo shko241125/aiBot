@@ -8,7 +8,7 @@ import os
 import sys
 import time
 
-from . import behaviour, ioda, pipeline, regional, watch
+from . import behaviour, followup, ioda, pipeline, regional, watch
 from .evt import calibrate_signal
 from .model import SIGNALS, attribution, find_events, merge_incidents
 
@@ -48,7 +48,7 @@ def cmd_detect(args):
         if args.handoff:
             with open(args.handoff, "w") as fh:
                 json.dump(watch.handoff(result), fh, separators=(",", ":"))
-        line = f"SENTINEL_STATUS={result['status']} new_incidents={len(result['fire'])} as_of={result['as_of']}"
+        line = f"SENTINEL_STATUS={result['status']} new_incidents={len(result['fire'])} revisits_due={len(result['revisits'])} as_of={result['as_of']}"
         stale = [f"{name}@{p['last_bin']}" for name, p in result["products"].items() if p["stale"]]
         print(line + (" stale=" + ",".join(stale) if stale else ""))
         return
@@ -312,11 +312,19 @@ def cmd_ledger(args):
             sys.exit("new ledger entry needs --onset-epoch")
         entry = {"id": args.id, "onset_epoch": args.onset_epoch, "claimed_at": pipeline.iso(time.time())}
         entries.append(entry)
+    now = int(time.time())
     for key in ("until_epoch", "status", "classification", "report"):
         value = getattr(args, key)
         if value is not None:
             entry[key] = value
-    entry["updated_at"] = pipeline.iso(time.time())
+    if args.revision or args.checked or args.final or args.check_at:
+        if not followup.eligible(entry) and not args.check_at:
+            sys.exit(f"{args.id} is not followed up (status {entry.get('status')}, classification {entry.get('classification')})")
+        check_at = None if not args.check_at else now if args.check_at == "now" else parse_time(args.check_at)
+        followup.apply(entry, now, args.revision, args.checked, args.final, check_at)
+    elif args.status == "done":
+        followup.on_close(entry, now)
+    entry["updated_at"] = pipeline.iso(now)
     os.makedirs(os.path.dirname(args.ledger), exist_ok=True)
     with open(args.ledger, "w") as fh:
         for e in entries:
@@ -373,6 +381,10 @@ def main(argv=None):
     p.add_argument("--status", choices=["analyzing", "done"])
     p.add_argument("--classification")
     p.add_argument("--report")
+    p.add_argument("--revision", help="follow-up: one line saying what changed since the last report")
+    p.add_argument("--checked", action="store_true", help="follow-up: checked, nothing material changed")
+    p.add_argument("--final", action="store_true", help="follow-up: figures are final, stop checking")
+    p.add_argument("--check-at", help="follow-up: schedule the next check (YYYY-MM-DDTHH:MM, epoch or 'now')")
     p.set_defaults(func=cmd_ledger)
 
     args = parser.parse_args(argv)

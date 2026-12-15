@@ -35,7 +35,7 @@ import json
 for line in open("ledger/incidents.jsonl"):
     e = json.loads(line)
     if e["id"].startswith(("EVT-", "CAT-")) and e.get("status") == "done" and e.get("classification") not in ("duplicate", "not-an-event"):
-        print(e["id"], e["onset_epoch"], e.get("classification"), e.get("report"))
+        print(e["id"], e["onset_epoch"], e.get("classification"), e.get("report"), "revisions:", json.dumps(e.get("revisions", []), ensure_ascii=False))
 EOF
 ```
 
@@ -45,9 +45,11 @@ detector. For each printed id, search both tabs for it (a `read` of the tab body
 `{"kind":"search","text":"<ID>"}`):
 
 - not in 이벤트 이력 → it needs a table row;
-- not in 분석 기록 → it needs an analysis record.
+- not in 분석 기록 → it needs an analysis record;
+- it has revisions (later checks that changed its figures) → section 2b, for each revision the
+  Page does not show yet.
 
-If nothing is missing in either tab, skip sections 2 and 3 and go to section 4.
+If nothing is missing in either tab, skip sections 2, 2b and 3 and go to section 4.
 
 ## 2. Add what is missing, oldest event first
 
@@ -88,6 +90,18 @@ is on top:
 Each bullet is one or two sentences in Korean, taken from the report. A report whose title starts
 with `[DRILL]` keeps that mark at the start of the record's heading.
 
+## 2b. Revisions
+
+A revision is `{"n", "at", "summary"}` in the ledger entry: what changed when the event was
+checked again (newer death toll, cause found). Add each revision the Page does not show yet,
+lowest `n` first. Both edits only add text; never change or remove what is already there.
+
+- **분석 기록**: in the record whose heading contains the id, the bullet list ends with the report
+  link. If it has no bullet starting with `갱신 <n> (`, insert after the 보고서 bullet:
+  `- **갱신 <n> (<YYYY-MM-DD of at>)**: <summary>`.
+- **이벤트 이력**: in the row whose ID cell is the id, if the 원인 cell has no paragraph starting
+  with `갱신 <n> (`, add one at the end of that cell: `갱신 <n> (<MM-DD>): <summary>`.
+
 ## 3. Sync line
 
 In 이벤트 이력, the paragraph that starts with `마지막 동기화:` gives the date of the last run and
@@ -111,11 +125,16 @@ For every ledger entry printed in section 1, `get` its document:
   just read as `if_version`;
 - present with a `conclusion` → leave it.
 
+Then, for an entry with revisions, compare the document's `revisions` field (absent = none) with
+the ledger's. If the ledger has more, `update` the document with `revisions` set to the ledger's
+list (each `{"n", "at", "summary"}` as in the ledger) and `latest` set to the last summary, passing
+the `version` you read as `if_version`. These two fields are the only ones a revision changes.
+
 Never delete a document and never change any other field of an existing one.
 
 ## 5. Reply
 
-`PAGE_SYNC=added rows=<n> records=<m> site=<k>` followed by the ids, `PAGE_SYNC=up-to-date` if
+`PAGE_SYNC=added rows=<n> records=<m> revisions=<r> site=<k>` followed by the ids, `PAGE_SYNC=up-to-date` if
 nothing was missing anywhere, or the reason you stopped.
 
 ## Limits

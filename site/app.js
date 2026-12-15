@@ -184,6 +184,12 @@
       const tr = el('tr'), tier = el('td'); tier.append(el('span', 'chip ' + (r.tier === 'major' ? 'major' : 'notable'), String(r.tier || '')));
       const cause = el('td', 'w', (r.drill ? '[연습] ' : '') + String(r.cause || ''));
       if (r.conclusion) { cause.append(el('br'), el('span', 'muted small', '분석: ' + String(r.conclusion))); }
+      const revs = Array.isArray(r.revisions) ? r.revisions : [];
+      if (revs.length) {
+        const last = revs[revs.length - 1] || {};
+        cause.append(el('br'), el('span', 'rev', `갱신 ${Number(last.n) || revs.length} (${String(last.at || '').slice(5, 10)}): ${String(last.summary || r.latest || '')}`));
+        if (revs.length > 1) cause.append(el('span', 'muted small', ` · 이전 갱신 ${revs.length - 1}건`));
+      }
       tr.append(el('td', 'n', String(r.onset || '').replace('T', ' ').slice(0, 16)), tier, el('td', 'n', String(r.size || '')), el('td', 'n', String(r.countries || '')), el('td', '', String(r.cls || '')), cause, el('td', '', String(r.confidence || '')));
       body.append(tr);
     }

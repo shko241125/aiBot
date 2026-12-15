@@ -19,10 +19,13 @@ If the command fails, run it once more. If it fails again, reply with the last l
 
 ## 2. Act on the status
 
-**`QUIET` or `DEGRADED`** — reply with the status line exactly, and stop.
+The line also says `revisits_due=<n>`: analysed events whose figures (deaths, injured, damage,
+cause) are due to be checked again.
 
-**`FIRE`** — arm the analysis task. It is a scheduled task with no time schedule of its own;
-it runs only when this step gives it a run time.
+**`QUIET` or `DEGRADED` with `revisits_due=0`** — reply with the status line exactly, and stop.
+
+**`FIRE`, or any status with `revisits_due` above 0** — arm the analysis task. It is a scheduled
+task with no time schedule of its own; it runs only when this step gives it a run time.
 
 1. Call `list_triggers` with `include_completed: true` and find the task named
    `traffic-sentinel-analysis`. (It switches itself off after every run, and the default list
@@ -34,7 +37,8 @@ it runs only when this step gives it a run time.
    `run_once_at` set two minutes from now in UTC. Get the value with
    `date -u -d '+2 minutes' +%Y-%m-%dT%H:%M:00Z`.
    Pass nothing else: never `prompt`, never `cron_expression`.
-4. Reply with the status line, the incident ids from `/tmp/handoff.json`, and the armed time.
+4. Reply with the status line, the incident and revisit ids from `/tmp/handoff.json`, and the
+   armed time.
 
 Never use `fire_trigger` for this. It starts a fresh session that cannot push to the repository,
 so its analysis would be lost.

@@ -11,10 +11,11 @@ and disasters, not for outages. Background on the statistics and thresholds: `do
 ## 0. Keep your own context small
 
 You are a standing session: everything you read stays in your context and is paid for again on
-every later wake-up. So run section 1 yourself (one command) and, if it shows nothing to analyse,
-stop there. If there is an event, do not analyse it yourself: start one subagent (Agent tool,
-general-purpose) and tell it to read this file and carry out sections 1 to 7 for that event,
-passing along any `DRILL as_of=<time>` line you received. It works in the same checkout with the
+every later wake-up. So run section 1 yourself (one command) and, if it shows nothing to analyse
+and nothing to revisit, stop there. Otherwise do not do the work yourself: start one subagent
+(Agent tool, general-purpose) and tell it to read this file and carry out sections 1 to 7 for each
+event under `fire` and section 9 for each entry under `revisits`, passing along any
+`DRILL as_of=<time>` line you received. It works in the same checkout with the
 same push access. When it finishes, do section 8 yourself (one tool call), then reply with its
 closing summary and nothing more. Only if you cannot start a subagent, do the work yourself.
 
@@ -43,8 +44,10 @@ Read `fire` and `known`.
 - Normally you are woken with no hand-off text. Analyse every event under `fire`, oldest first,
   each through steps 2 to 7.
   `fire` holds two kinds: `traffic` events (sections 3 to 5) and `catalog` events (section 3b).
-- If `fire` is empty, there is nothing to analyse: reply with one line saying so and stop without
-  committing anything.
+- `revisits` lists events analysed earlier whose figures are due to be checked again: do
+  section 9 for each, after the events under `fire`.
+- If `fire` and `revisits` are both empty, there is nothing to do: reply with one line saying so
+  and stop without committing anything.
 - If the message contains `DRILL as_of=<time>`, add `--as-of <time>` to every `detect` call. Pick
   the event the message names, and start the report title with `[DRILL]`.
 
@@ -204,3 +207,47 @@ arm its scheduled task so that it copies the new entry:
 This step is done by the standing analyst session, not by a subagent. If the tools are not
 available, say so in the closing summary; the analysis itself is complete without it, and the
 next hand-over copies whatever was missed.
+
+## 9. Revisit
+
+Deaths, injuries, damage and causes keep changing for days after a disaster or a shock, and the
+first analysis takes what was published by then. Events of the classes `disaster`, `shock`,
+`weather`, `infrastructure` and `shutdown` are therefore checked again 1, 3 and 7 days after
+their onset. `detect` lists those that are due under `revisits`. For each:
+
+1. Read the entry's report (`report` in the revisit) and note the figures and cause it states,
+   with their dates.
+2. Search the web for what has been published since: deaths, injured, missing, displaced, damage,
+   the official cause or the state of the investigation, and whether the authorities call the
+   figures final. Use only sources that name place and event, and note each source's date.
+3. Nothing material changed (same figures, no new finding on the cause):
+
+   ```
+   python3 -m sentinel ledger <ID> --checked
+   ```
+
+   Something changed: edit `reports/<ID>.md` first.
+   - Directly under the title, keep one line `> 최신 (YYYY-MM-DD 기준): <the current figures and
+     cause in one sentence>`, replacing the previous such line if there is one.
+   - At the end, add a section `## 갱신 이력` if it is not there, and under it one entry per
+     revision: `### 갱신 <n> (YYYY-MM-DD)`, then what changed (old → new figures), and the
+     sources with their dates. Leave the original sections as they were: they record what was
+     known when the event was first analysed.
+
+   Then record it, in one Korean line that names the new figures and their source and date:
+
+   ```
+   python3 -m sentinel ledger <ID> --revision "사망 13명, 부상 1,772명 (12-14 세르비아 정부 발표)"
+   ```
+
+   `<n>` is the number of revisions the entry has after this one (`revisions` in the revisit plus
+   one).
+4. Add `--final` to either command when the authorities have published final figures, search and
+   rescue has ended and the cause is settled, or nothing has changed for a week: no more checks.
+5. Commit only that report and the ledger (`git commit -m "Revise <ID>: <short summary>"`, or
+   `"Check <ID>: unchanged"`), push, and arm the page sync task as in section 8 when there was at
+   least one revision.
+
+End with one Korean line per revisit: the event, what changed or that nothing did, and whether
+follow-up continues.
+
