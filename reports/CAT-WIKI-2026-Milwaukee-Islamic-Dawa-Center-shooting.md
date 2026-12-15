@@ -1,0 +1,50 @@
+# CAT-WIKI-2026-Milwaukee-Islamic-Dawa-Center-shooting — 미국 Milwaukee 이슬람 센터 총격
+
+- 분류: `shock` / 신뢰도: `high`
+- 재현 조건: `python3 -m sentinel detect --lookback-hours 24` (live, as_of 2026-12-15T01:09Z)
+- 분석 시점: 2026-12-15 01:12Z 경
+
+## 1. 한 줄 결론
+
+2026-12-11(금) 현지 13:18경(CST, 19:18Z) 미국(US) Wisconsin주 Milwaukee의 Islamic Da'wah Center에서 총격이 일어났다. 금요일 낮 예배 시간이었다. 보도된 피해는 사망 2명(모스크의 자원봉사 경비원 1명과 19세 총격범)과 부상 1명이다(2026-12-11~12 보도). 경찰서장은 무슬림 공동체를 겨냥한 공격으로 보인다고 말했다. 영어판 Wikipedia 2026-12-12 최다 열람 23위(tier major)로 잡혔다. US 트래픽은 이 detect 출력에 행이 없어 판정하지 못했다. 사건 자체는 여러 독립 보도로 장소와 시각이 확인되어 신뢰도는 high다.
+
+## 2. 감지 내용
+
+| 항목 | 값 |
+|---|---|
+| 출처 | en.wikipedia 일간 최다 열람, 2026-12-12 23위, 79,982회 |
+| 제목 | "2026 Milwaukee Islamic Dawa Center shooting" (https://en.wikipedia.org/wiki/2026_Milwaukee_Islamic_Dawa_Center_shooting) |
+| tier | major |
+| onset / until | 2026-12-12T00:00Z (onset_epoch 1797033600, Wikipedia 열람 일자의 시작) / until_epoch 1797076800 |
+| country | 없음 (`no-country`) |
+| traffic | `no-country` |
+
+**나라 판단.** Wikipedia 항목은 나라를 적지 않는다. 문서 제목과 보도로 보아 나라는 US다. 이 판단은 분석자가 한 것이다.
+
+**US 트래픽.** US는 패널에 들어 있다(`config/behaviour.json`). 그러나 이번 detect 출력의 `fire`는 카탈로그 이벤트 넷뿐이다. US를 포함한 traffic 이벤트가 없으므로 출력 안에 US 행이 없다. playbook은 새 통계를 계산하지 말라고 하므로 US 트래픽 반응은 판정하지 않았다. 참고로, 이런 방식으로 반응을 찾더라도 임계치 발동보다 약한 증거다(아무 일 없는 12시간 창의 약 20분의 1이 우연히 반응을 보인다). 한 도시의 사건이 인구 3억이 넘는 나라 전체 트래픽을 움직일 가능성은 낮다(추론). 또 detector의 onset(12-12 00:00Z)은 실제 사건(12-11 19:18Z)보다 약 4.7시간 늦은 Wikipedia 일자 경계여서, 그 창으로는 직후 반응을 볼 수 없다.
+
+## 3. 판정 근거
+
+웹 검색 발췌문 기준이다(4절 참조).
+
+- 시각과 장소: Milwaukee 경찰은 12-11(금) 13:18에 Islamic Dawah Center의 active shooter 신고를 받고 출동했다. 장소는 시 North Side(North Teutonia Avenue 5100 블록)다. 정기 낮 예배 중이었다. ([FOX11, 2026-12-11](https://fox11online.com/news/crime/islamic-dawa-center-in-milwaukee-shooting-police-response-multiple-victims), [WJLA, 2026-12-11](https://wjla.com/news/nation-world/milwaukee-police-responding-to-shooting-with-multiple-victims-at-islamic-center-shot-hurt-injuries-islamic-dawa-center-islam-failth-religion), [WPR](https://www.wpr.org/news/police-respond-milwaukee-islamic-center-shooting-multiple-victims))
+- 사상자: 당국 발표 기준으로 2명이 숨졌다. 19세 용의자가 포함되며 1명이 다쳤다. ([WJLA, 2026-12-11](https://wjla.com/news/nation-world/milwaukee-police-responding-to-shooting-with-multiple-victims-at-islamic-center-shot-hurt-injuries-islamic-dawa-center-islam-failth-religion), [WBEZ, 2026-12-11](https://wbez.org/crime/2026/12/11/shooting-at-milwaukee-mosque-leaves-2-dead-including-the-suspected-shooter)) AP는 총격범이 1명을 숨지게 하고 1명을 다치게 했다고 보도했다. ([Times Free Press/AP, 2026-12-11](https://www.timesfreepress.com/news/2026/dec/11/19-year-old-man-kills-1-and-injures-another-in-a-targeted-attack-at-a-milwaukee-mosque-police-say/)) Milwaukee County Medical Examiner는 숨진 사람을 모스크의 자원봉사 경비원 David Alston(21)으로 확인했다. ([WPR](https://wpr.org/news/david-alston-killed-anti-muslim-shooting-milwaukee), [NBC Chicago](https://www.nbcchicago.com/news/local/man-killed-in-milwaukee-mosque-shooting-identified-as-aurora-resident/4028723/))
+- 경과: 보도에 따르면 총격범은 모스크에 들어가기 전에 무장한 경비원의 총에 맞았고, 이후 병원에서 숨졌다. 총격범은 범행을 생중계했다. ([FOX6](https://fox6now.com/news/milwaukee-islamic-dawah-center-shooting-shooters-perspective-video), [Al Jazeera, 2026-12-12](https://aljazeera.com/news/2026/12/12/milwaukee-mosque-shooting-what-to-know-about-gunman))
+- 당국 발언: 경찰서장 Jeffrey Norman은 이 사건을 "무슬림 공동체를 겨냥한 공격(targeted attack on the Muslim community)"으로 보인다고 말했다. 총격범 장비 일부에 swastika가 있었다고도 말했다(The New York Times 보도를 인용한 검색 발췌문). 동기에 대해서는 출처가 말한 것 이상을 적지 않는다.
+- 배경: CAIR는 2026년 미국 이슬람 예배 장소를 겨냥한 사건 70건을 집계했다고 12월 초에 발표했다(2025년 33건). ([Davis Vanguard](https://davisvanguard.org/2026/12/milwaukee-mosque-shooting-hatecrime/), [Common Dreams](https://www.commondreams.org/news/mosque-shooting))
+
+**이 프로젝트의 사건인가.** 종교 시설을 겨냥한 총격으로 사망자가 나왔고, 영어판 Wikipedia에서 하루 8만 회 가까이 읽혔다. 영화나 스포츠 경기처럼 단어만 걸린 문서가 아니다. 공공에 충격을 준 사건이므로 `not-an-event`로 닫지 않는다.
+
+**분류.** 돌발 사건(breaking news)이므로 `shock`다. 신뢰도는 `high`다. 여러 독립 언론과 경찰 발표가 장소와 시각에서 일치한다. 트래픽 반응은 확인하지 않았고, 분류는 트래픽과 무관하다(playbook 3b 4번).
+
+## 4. 남은 불확실성
+
+- **언론 원문 미확인.** wusf.org 등 언론 사이트는 이 세션의 network 허용 범위 밖이어서 열지 못했다(DNS 실패). 사실 서술은 모두 웹 검색 발췌문에 기댄다. NYT 인용도 발췌문을 거친 것이다.
+- **경과의 세부.** 총격범을 쏜 사람을 두고 보도가 갈린다. "무장한 경비원"이라는 보도와 "armed bystander"라는 보도가 있다. 부상자의 신원과 상태는 확인하지 못했다.
+- **이름 표기.** Wikipedia 제목은 "Dawa", 보도는 대부분 "Dawah"다. 같은 시설이다.
+- **트래픽.** US 반응은 판정하지 않았다(2절). 현재 출력에 US 행이 없고, 새 통계를 계산하지 않았기 때문이다.
+- 분석 순서: 이 사건의 뉴스 검색 일부를 claim(01:12Z)보다 먼저 했다. 판정에는 영향이 없다.
+
+## 5. 감지기에 대한 시사점
+
+- Wikipedia 항목은 나라가 없어 트래픽 확인이 자동으로 이루어지지 않는다. onset도 열람 일자의 시작이어서 실제 사건 시각(이번에는 전날 19:18Z)과 어긋난다. 나라와 시각을 사람이 정해야 하는 한계다. recalibration과 config 변경은 권고하지 않는다.
