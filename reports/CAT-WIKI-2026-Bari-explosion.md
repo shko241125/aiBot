@@ -1,5 +1,7 @@
 # CAT-WIKI-2026-Bari-explosion — 세르비아 Barič, Prva Iskra 방산 화약 공장 폭발
 
+> 최신 (2026-12-15 기준): 사망 14명(12-13 내무장관 직무대행 Ivica Dačić), 의료 지원을 받은 사람 1,700명 이상(ČTK 1,772명). 원인은 밝혀지지 않았고, 조직범죄 검찰(JTOK)이 사건을 맡아 조사 중이다(사보타주 가능성 배제 안 함).
+
 - 분류: `disaster` / 신뢰도: `high`
 - 같은 사건의 다른 id: `CAT-USGS-us7000u5tx` (USGS, `duplicate`로 닫고 이 보고서를 가리킴)
 - 재현 조건: `python3 -m sentinel detect --lookback-hours 24` (live, as_of 2026-12-15T01:09Z)
@@ -70,3 +72,19 @@
 
 - 같은 사건이 USGS와 Wikipedia에서 서로 다른 id로 올라왔다(BEHAVIOUR.md 10절이 예상한 한계). 분석 단계에서 하나로 묶었다. 이름(Barič)과 날짜가 같은 항목을 detect 단계에서 묶을지는 사람이 판단할 일이다.
 - Wikipedia 항목의 onset은 열람 일자의 시작(00:00Z)이고 나라가 없다. 그래서 트래픽 확인은 같은 사건의 USGS 항목이 있을 때만 가능했다. recalibration과 config 변경은 권고하지 않는다.
+
+## 갱신 이력
+
+### 갱신 1 (2026-12-15)
+
+12-15에 다시 검색했다. n1info.rs, scmp.com, ibtimes.co.uk 원문은 이 세션에서 열지 못했고(DNS 실패) 웹 검색 발췌문에 기댄다. 원래 보고서(12-15 01:10Z)는 사망 최소 11명, 부상 약 1,600~1,772명, 원인 조사 중으로 적었다.
+
+- **사망: 11명 → 13명 → 14명.**
+  - 13명: 12-13에 시신 2구가 더 발견되어 11명에서 13명이 됐다. ([B92, "Two more bodies found following explosion in Barič"](https://www.b92.net/english/society/293135/two-more-bodies-found-following-explosion-in-baric/vest), [SCMP, "Death toll in Serbia explosives factory blast rises to 13"](https://scmp.com/news/world/europe/article/3377900/death-toll-serbia-explosives-factory-blast-rises-13), 두 기사 모두 게시 일자는 발췌문 기준 12-13로 보며 원문 미확인)
+  - 14명: 내무장관 직무대행 Ivica Dačić가 2026-12-13에 Barič 사망자가 14명이라고 밝혔다. 이때 화재 진압은 아직 끝나지 않았다. ([Kosovo Online, 2026-12-13](https://www.kosovo-online.com/vesti/hronika/dacic-u-baricu-14-nastradalih-gasenje-pozara-jos-traje-13-12-2026), [N1](https://n1info.rs/vesti/dacic-broj-smrtno-stradalih-u-baricu-porastao-na-14/), [ČTK](https://www.ceskenoviny.cz/zpravy/mrtvych-po-explozich-v-srbsku-je-jiz-14-v-zemi-plati-statni-smutek/2914902), [IBTimes UK](https://www.ibtimes.co.uk/serbia-defence-plant-explosions-baric-death-toll-1838441))
+  - 사망자 중에 소방관 1명과 경찰관 1명이 있다는 보도가 있다(IBTimes UK, 위 링크). 원래 보고서가 적은 단독 보도 "15명"(UNN)은 여전히 다른 출처로 확인하지 못했다.
+- **부상: 약 1,600~1,772명 → 1,700명 이상(1,772명).** Novosti는 14명 사망, 1,700명 이상이 의료 지원을 받았다고 보도했다([Novosti](https://www.novosti.rs/hronika/nesrece/1680429/14-zrtava-eksplozije-baricu-vise-1-700-gradjana-potrazilo-lekarsku-pomoc), 게시 일자 미확인). 1,772명은 원래 보고서에 이미 있던 ČTK 수치다. 입원 중인 사람은 N1 영어판 제목 기준 118명이다([N1](https://n1info.rs/english/news/prosecutors-secure-baric-blast-site-as-118-remain-hospitalised-across-belgrade), 게시 일자 미확인).
+- **대피.** 약 6,000명이 대피했고, 당국이 안전을 확인할 때까지 주민 귀가가 막혔다(IBTimes UK, 위 링크).
+- **원인과 조사.** 원인은 여전히 밝혀지지 않았다. 대검찰청(Supreme Public Prosecutor's Office)이 사건을 조직범죄 검찰(JTOK)에 맡겼다. 앞서 Beograd 고등검찰청은 사건에서 손을 뗐다. JTOK 검사가 이른 아침부터 현장에 있었다. 국방장관 Bratislav Gašić은 사보타주를 배제하지 않았고 과실과 인적 오류도 살펴야 한다고 말했다. 대통령 직무대행은 원인을 추측하지 말라고 당부했다. ([Times of Oman, "Serbian prosecutors probe deadly blast"](https://timesofoman.com/article/180292-serbian-prosecutors-probe-deadly-blast-at-explosives-factory), [Kosovo Online, 2026-12-12](https://www.kosovo-online.com/en/news/politics/gasic-possibility-sabotage-prva-iskra-factory-baric-not-ruled-out-12-12-2026)) 이 보고서는 출처가 말한 것 이상을 추정하지 않는다.
+- **분류.** 원인이 정해지지 않았으므로 `disaster`를 유지한다.
+- **최종 여부.** 세르비아 정부가 최종 수치를 발표했다는 출처는 찾지 못했다. 12-13 시점 화재가 계속됐고 조사가 진행 중이다. 추적을 이어간다.
