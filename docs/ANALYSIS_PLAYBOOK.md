@@ -220,7 +220,9 @@ their onset. `detect` lists those that are due under `revisits`. For each:
 2. Search the web for what has been published since: deaths, injured, missing, displaced, damage,
    the official cause or the state of the investigation, and whether the authorities call the
    figures final. Use only sources that name place and event, and note each source's date.
-3. Nothing material changed (same figures, no new finding on the cause):
+3. A revision is any change to what the report states: new figures, a new finding on the cause,
+   or a correction of a fact the report got wrong (a name, a time, a place, a count), even a
+   small one. Only when none of these applies has nothing changed:
 
    ```
    python3 -m sentinel ledger <ID> --checked
