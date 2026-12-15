@@ -3,7 +3,7 @@
 import math
 import time
 
-from . import behaviour
+from . import behaviour, catalog
 from .ioda import BIN, fetch_signal, load_cached
 from .model import DAY, find_events, merge_incidents, to_matrix
 from .regional import load_population
@@ -151,36 +151,55 @@ def detect(config, as_of=None, cache_dir=None, lookback_hours=12, ledger=None):
             newest.append(last)
     live_groups = sum(1 for g in behaviour.GROUPS if any(not products[p]["stale"] for p in g if p in products))
     first = max(0, n - lookback_hours * 2)
+    ledger = ledger or []
     result = {"as_of": iso(now), "layer": "behaviour", "status": "DEGRADED", "fire": [], "known": [], "products": products}
-    if live_groups < 2:
-        return result
-    cut = min(newest)  # the newest bin may still be filling: settled bins only
+    cut = min(newest) if live_groups >= 2 else 0  # the newest bin may still be filling: settled bins only
     fire, known = [], []
-    for inc in find(res, config["thresholds"], config["persist"], config["merge_bins"], last=cut):
-        if inc["end"] < first:
-            continue
-        item = describe(res, inc, config["thresholds"])
-        (known if _is_known(item, ledger or []) else fire).append(item)
-    tail = slice(max(0, cut - 12), cut)
-    result.update(
-        status="FIRE" if fire else "QUIET",
-        fire=fire,
-        known=known,
-        thresholds=config["thresholds"],
-        recent={
-            "breadth": [None if v is None else round(v, 3) for v in res["breadth"][tail]],
-            "country": [None if v is None else round(v, 2) for v in res["peak"][tail]],
-        },
-        held_products=[p for p, h in res["hold"].items() if any(h[first:cut])],
-        dark_countries=dark_countries(res, first, cut),
-        quarantined=sorted(c for c in codes if cut and res["quarantine"][c][cut - 1]),
-    )
+    if live_groups >= 2:
+        for inc in find(res, config["thresholds"], config["persist"], config["merge_bins"], last=cut):
+            if inc["end"] < first:
+                continue
+            item = dict(describe(res, inc, config["thresholds"]), kind="traffic")
+            (known if _is_known(item, ledger) else fire).append(item)
+        tail = slice(max(0, cut - 12), cut)
+        result.update(
+            thresholds=config["thresholds"],
+            recent={
+                "breadth": [None if v is None else round(v, 3) for v in res["breadth"][tail]],
+                "country": [None if v is None else round(v, 2) for v in res["peak"][tail]],
+            },
+            held_products=[p for p, h in res["hold"].items() if any(h[first:cut])],
+            dark_countries=dark_countries(res, first, cut),
+            quarantined=sorted(c for c in codes if cut and res["quarantine"][c][cut - 1]),
+        )
+    opt = dict(catalog.DEFAULTS, **config.get("catalog", {}))
+    if opt.get("enabled", True):  # events recorded elsewhere, whether or not traffic moved
+        events, failed = catalog.fetch(now, opt)
+        done = {e["id"] for e in ledger} | {i for e in ledger for i in e.get("also", [])}
+        for ev in events:
+            onset_bin = (ev["onset_epoch"] - start) // BIN
+            seen_until = min(cut, onset_bin + opt["window_bins"])
+            view = dict(res, n=seen_until)
+            item = dict(
+                ev,
+                kind="catalog",
+                onset=iso(ev["onset_epoch"]),
+                until_epoch=ev["onset_epoch"] + opt["window_bins"] * BIN,
+                traffic=catalog.traffic_response(view, ev["country"], onset_bin, config["tails"], opt["min_run_bins"], opt["window_bins"]),
+            )
+            (known if ev["id"] in done or any(i in done for i in ev.get("also", [])) else fire).append(item)
+        result["catalog_sources_failed"] = failed
+    if live_groups >= 2 or fire:
+        result["status"] = "FIRE" if fire else "QUIET"
+    result.update(fire=fire, known=known)
     return result
 
 
 def _is_known(incident, ledger, slack=6 * 3600, tail=4 * 3600):
     onset = incident["onset_epoch"]
     for entry in ledger:
+        if str(entry.get("id", "")).startswith("CAT-"):
+            continue  # a catalogue entry is known by its id, never by being close in time
         if abs(entry["onset_epoch"] - onset) <= slack:
             return True
         if entry["onset_epoch"] <= onset <= entry.get("until_epoch", entry["onset_epoch"]) + tail:
@@ -189,21 +208,19 @@ def _is_known(incident, ledger, slack=6 * 3600, tail=4 * 3600):
 
 
 def handoff(result):
-    return {
-        "incidents": [
-            {
-                "id": inc["id"],
-                "tier": inc["tier"],
-                "onset": inc["onset"],
-                "onset_epoch": inc["onset_epoch"],
-                "until_epoch": inc["until_epoch"],
-                "statistics": [{k: s[k] for k in ("statistic", "tier", "peak", "threshold_notable")} for s in inc["statistics"]],
-                "countries_involved": inc["countries_involved"],
-                "top_countries": [c["country"] for c in inc["countries"][:3]],
-            }
-            for inc in result["fire"]
-        ]
-    }
+    out = []
+    for inc in result["fire"]:
+        item = {k: inc[k] for k in ("id", "kind", "tier", "onset", "onset_epoch", "until_epoch")}
+        if inc["kind"] == "catalog":
+            item.update(source=inc["source"], title=inc["title"], country=inc["country"], traffic=inc["traffic"]["status"])
+        else:
+            item.update(
+                statistics=[{k: s[k] for k in ("statistic", "tier", "peak", "threshold_notable")} for s in inc["statistics"]],
+                countries_involved=inc["countries_involved"],
+                top_countries=[c["country"] for c in inc["countries"][:3]],
+            )
+        out.append(item)
+    return {"incidents": out}
 
 
 def cache_span(cache_dir):

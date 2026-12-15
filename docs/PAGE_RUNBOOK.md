@@ -34,12 +34,13 @@ python3 - <<'EOF'
 import json
 for line in open("ledger/incidents.jsonl"):
     e = json.loads(line)
-    if e["id"].startswith("EVT-") and e.get("status") == "done":
+    if e["id"].startswith(("EVT-", "CAT-")) and e.get("status") == "done" and e.get("classification") not in ("duplicate", "not-an-event"):
         print(e["id"], e["onset_epoch"], e.get("classification"), e.get("report"))
 EOF
 ```
 
-Only ids that start with `EVT-` belong in the Page; `INC-` entries are from the older outage
+Ids that start with `EVT-` (found in traffic) or `CAT-` (found in a catalogue) belong in the Page,
+except entries closed as `duplicate` or `not-an-event`; `INC-` entries are from the older outage
 detector. For each printed id, search both tabs for it (a `read` of the tab body with
 `{"kind":"search","text":"<ID>"}`):
 
@@ -61,6 +62,7 @@ report does not say.
 | 시작 (UTC) | `YYYY-MM-DD HH:MM` from `onset_epoch` |
 | 등급 | `major` or `notable`, from the report |
 | 크기 | `N개국` for a breadth event, `수준 X.X` for a country event, both joined by ` / ` if both fired |
+| 크기 (catalogue event) | the catalogue's own measure, e.g. `M5.4 · PAGER yellow`, `폭발 M2.8`, `Wikipedia 68위` |
 | 상위 국가 | up to three ISO codes, strongest first |
 | 분류 | see the mapping below |
 | 원인 | one line: the report's conclusion, with place, local time and the cause |
@@ -99,7 +101,7 @@ the event id. Write to it with the `ArtifactData` tool (load it through tool sea
 deferred), passing that URL. If you do not have the tool, put `site=no-tool` in your reply and go
 to section 5. Never publish or edit the site's page itself.
 
-For every `EVT-` ledger entry with status `done`, `get` its document:
+For every ledger entry printed in section 1, `get` its document:
 
 - absent → `set` it with these string fields, taken from the report as in section 2: `id`,
   `onset` (`YYYY-MM-DDTHH:MM`, UTC), `tier`, `size`, `countries` (ISO codes joined by `, `), `cls`

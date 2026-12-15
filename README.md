@@ -16,6 +16,7 @@ IODA API ──▶ sensor (python3 -m sentinel detect)
 - **판정**: 현지 시각 기준 주간 기대값 대비 편차를 그 나라 자신의 꼬리(상위 1%)로 나눈다. 서로 독립된 증거 그룹 2개가 동시에 넘어야 그 나라가 "평소와 다르다".
 - **임계값**: 통계량당 연간 이벤트 수 예산에서 역산. `breadth`(동시에 평소와 다른 나라 수) 4개국 notable / 8개국 major, `country`(한 나라의 수준) 2.5 notable / 3.8 major. 증가와 감소를 같은 기준으로 센다. 근거는 [docs/BEHAVIOUR.md](docs/BEHAVIOUR.md).
 - **2026년 결과**: 49건(major 15건) — 달력·종교 25, 사회 이벤트 15, 인프라 장애 3, 돌발 사건 1, 재난 1, 미확인 4. 목록은 [reports/2026-societal-events.md](reports/2026-societal-events.md).
+- **카탈로그 발견 경로**: 트래픽이 움직이지 않아도 USGS(경보 yellow 이상 지진, 이름 붙은 폭발), GDACS 적색 경보, Wikipedia 최다 열람 문서에 오른 사건을 찾아 보고하고, 해당 나라의 트래픽 반응을 따로 잰다. 근거는 docs/BEHAVIOUR.md 10절.
 - **알려진 한계**: 지진·태풍·홍수는 국가 단위 자료에서 거의 보이지 않는다(M6.5 이상 지진 23건 중 뚜렷한 반응은 베네수엘라 1개 사건).
 - **분석 절차**: [docs/ANALYSIS_PLAYBOOK.md](docs/ANALYSIS_PLAYBOOK.md).
 - **장애 감지(이전 목적)**: 연결성 4개 신호와 지역 계층은 그대로 남아 있고 `--layer connectivity`로 실행한다. 근거는 [docs/METHODOLOGY.md](docs/METHODOLOGY.md), [docs/HYBRID_THRESHOLD.md](docs/HYBRID_THRESHOLD.md). sensor는 더 이상 이 계층으로 발화하지 않는다.
@@ -42,6 +43,8 @@ python3 -m sentinel detect --layer connectivity     # 장애 감지 계층 (fetc
 |---|---|
 | `sentinel/ioda.py` | IODA API client (30분 격자, Google 제품 선택) |
 | `sentinel/behaviour.py` | 행동 계층: 현지 시각 기대값, 자기 꼬리, 증거 그룹, hold·격리·반복 억제 |
+| `sentinel/catalog.py` | 카탈로그 발견 경로: USGS·GDACS·Wikipedia 읽기, 사건 뒤 트래픽 반응의 조건부 검정 |
+| `data/country_names.json` | 나라 이름 → ISO 코드 (카탈로그의 지명 해석용) |
 | `sentinel/watch.py` | 행동 계층의 감지 실행, 이벤트 묘사, 임계값 보정, ledger 대조 |
 | `config/behaviour.json` | 행동 계층 임계값, 패널, 나라·제품별 꼬리 |
 | `data/utc_offsets.json` | 나라별 UTC offset과 전환 시각 (IANA tz database, `tools/utc_offsets.py`로 생성, 2029년까지) |

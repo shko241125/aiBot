@@ -35,6 +35,16 @@
    "major": 5
   }
  },
+ "catalog": {
+  "enabled": true,
+  "lookback_hours": 96,
+  "usgs": true,
+  "gdacs": true,
+  "wikipedia": true,
+  "wikipedia_max_rank": 100,
+  "min_run_bins": 6,
+  "window_bins": 24
+ },
  "panel": [
   "AE",
   "AF",

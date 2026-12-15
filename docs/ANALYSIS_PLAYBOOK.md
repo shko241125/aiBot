@@ -42,6 +42,7 @@ Read `fire` and `known`.
 
 - Normally you are woken with no hand-off text. Analyse every event under `fire`, oldest first,
   each through steps 2 to 7.
+  `fire` holds two kinds: `traffic` events (sections 3 to 5) and `catalog` events (section 3b).
 - If `fire` is empty, there is nothing to analyse: reply with one line saying so and stop without
   committing anything.
 - If the message contains `DRILL as_of=<time>`, add `--as-of <time>` to every `detect` call. Pick
@@ -88,6 +89,36 @@ holiday, a fan audience in another continent).
 rests on the remaining products. `dark_countries` and `quarantined` in the detect output are
 countries that went dark (shutdown or blackout) and are not being judged; they are context.
 
+## 3b. Catalogue events
+
+An event whose `kind` is `catalog` (id starts with `CAT-`) was not found in traffic. It comes from
+a record of the world: the USGS catalogue (an earthquake with a PAGER alert, or a named explosion),
+a GDACS red alert, or an article about an event of this year among Wikipedia's most read. The
+cause is already named, so the work is different:
+
+1. Confirm what happened from news through web search: place, local time, deaths and injuries,
+   damage, what is still unknown. Give figures with their source and date; early tolls change.
+2. Read `traffic` in the event. `response` lists the products that stayed beyond the country's
+   own range and for how long; say what that behaviour means (Maps up at night: people moving or
+   looking for places; Search up: looking for information). `none` means the country's traffic
+   stayed inside its usual range. `not-in-panel` means this country's Google traffic is not
+   judged at all (China, small countries). `no-country` (Wikipedia entries): work out the
+   country yourself and say so; if it is in the panel, you may look at its rows in
+   `/tmp/detect.json` under other events, but do not compute new statistics. `too-early`: run
+   `detect` again; if still too early, report what is known and say the traffic check is pending.
+   A response found this way is weaker evidence than a threshold crossing: about one quiet
+   12-hour window in twenty shows one by chance. Say so.
+3. If the same real-world event is already in the ledger under another id (the same explosion
+   from USGS and from Wikipedia), do not write a second report: close this id with
+   `--classification duplicate --report reports/<the other id>.md` and stop.
+4. Classify by what the event is (`disaster`, `shock`, `weather`, `infrastructure`,
+   `social-event`), not by whether traffic moved. Then continue with sections 6 to 8. In the
+   report, section 2 (감지 내용) gives the catalogue source and its facts, then the traffic result.
+
+A Wikipedia entry about something that is not a disaster or public shock in the sense of this
+project (a film, a sports fixture caught by a word such as "strike") is closed as
+`--classification not-an-event` without a report.
+
 ## 4. Find the cause
 
 Check, in this order, whatever fits the pattern:
@@ -128,6 +159,7 @@ One of: `social-event` (sport, broadcast, concert, election night), `calendar` (
 observance, clock change), `shock` (breaking news, military or political), `disaster`
 (earthquake, eruption, tsunami), `weather` (storm, flood, heat), `infrastructure` (power or
 network failure not caused by a disaster), `shutdown` (deliberate), `data-artifact`, `unknown`.
+`duplicate` and `not-an-event` close a catalogue entry without a report (section 3b).
 For a mixed event, classify by the cause that made it cross the threshold and name the others
 in the report.
 

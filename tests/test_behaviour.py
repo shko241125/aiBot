@@ -192,6 +192,7 @@ class EndToEnd(unittest.TestCase):
         return {
             "persist": 2,
             "merge_bins": 8,
+            "catalog": {"enabled": False},
             "panel": self.CODES,
             "tails": res["tails"],
             "thresholds": {"breadth": {"notable": 0.3, "major": 0.9}, "country": {"notable": 2.3, "major": 9.0}},
