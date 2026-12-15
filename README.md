@@ -65,7 +65,7 @@ python3 -m sentinel detect --layer connectivity     # 장애 감지 계층 (fetc
 traffic-sentinel-sensor (예약, 6시간마다)
       │ 깨움
       ▼
-sensor 세션 ── detect ── FIRE일 때만 ──▶ traffic-sentinel-analysis 예약을 "지금+2분"으로 장전
+sensor 세션 ── detect ── FIRE 또는 후속 갱신 시점일 때만 ──▶ traffic-sentinel-analysis 예약을 "지금+2분"으로 장전
                                                 │ 그 시각에 한 번 실행되고 다시 꺼짐
                                                 ▼
                                           analyst 세션 ── 분석 ── ledger·reports push
