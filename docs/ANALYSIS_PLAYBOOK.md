@@ -246,6 +246,8 @@ their onset. `detect` lists those that are due under `revisits`. For each:
    one).
 4. Add `--final` to either command when the authorities have published final figures, search and
    rescue has ended and the cause is settled, or nothing has changed for a week: no more checks.
+   Without `--final`, a revision at or after the 7-day check schedules one more check a week later
+   (up to 28 days after onset), so figures that are still rising keep being followed.
 5. Commit only that report and the ledger (`git commit -m "Revise <ID>: <short summary>"`, or
    `"Check <ID>: unchanged"`), push, and arm the page sync task as in section 8 when there was at
    least one revision.

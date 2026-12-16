@@ -52,6 +52,16 @@ class Schedule(unittest.TestCase):
         self.assertEqual((len(e["revisions"]), e["next_check_epoch"], e["followup_closed"]), (2, None, True))
         self.assertIsNone(followup.due_at(e))
 
+    def test_figures_still_moving_at_the_last_check_buy_weekly_checks_up_to_four_weeks(self):
+        e = entry()
+        followup.apply(e, ONSET + 7 * DAY + 60, revision="사망 13명 → 15명")
+        self.assertEqual(e["next_check_epoch"], ONSET + 14 * DAY + 60)
+        followup.apply(e, ONSET + 14 * DAY + 60, checked=True)
+        self.assertIsNone(e["next_check_epoch"])  # nothing new: follow-up ends
+        late = entry()
+        followup.apply(late, ONSET + 22 * DAY, revision="x")
+        self.assertIsNone(late["next_check_epoch"])  # a week later would pass 28 days
+
     def test_a_person_can_ask_for_an_early_check(self):
         e = entry(next_check_epoch=ONSET + 7 * DAY)
         followup.apply(e, ONSET + DAY, check_at=ONSET + DAY)
