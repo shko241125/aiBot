@@ -36,7 +36,7 @@ If you are that subagent: skip this section and continue below.
 ## 1. Reproduce
 
 ```
-python3 -m sentinel detect --lookback-hours 24 > /tmp/detect.json     # ~3 minutes
+python3 -m sentinel detect > /tmp/detect.json     # 3 to 10 minutes; looks back 36 hours like the sensor
 ```
 
 Read `fire` and `known`.

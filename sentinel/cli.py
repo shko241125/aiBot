@@ -39,9 +39,14 @@ def config_path(args):
     return args.config or (BEHAVIOUR_CONFIG if args.layer == "behaviour" else CONFIG)
 
 
+LOOKBACK_HOURS = {"behaviour": 36, "connectivity": 12}
+
+
 def cmd_detect(args):
     with open(config_path(args)) as fh:
         config = json.load(fh)
+    if args.lookback_hours is None:
+        args.lookback_hours = LOOKBACK_HOURS[args.layer]
     if args.layer == "behaviour":
         result = watch.detect(config, parse_time(args.as_of), args.cache, args.lookback_hours, read_ledger(args.ledger))
         print(json.dumps(result, indent=2))
@@ -348,7 +353,12 @@ def main(argv=None):
     p.add_argument("--ledger", default=LEDGER)
     p.add_argument("--as-of", help="evaluate as of this UTC time (YYYY-MM-DDTHH:MM or epoch)")
     p.add_argument("--cache", help="read history from a `fetch` dump instead of the network")
-    p.add_argument("--lookback-hours", type=int, default=12)
+    p.add_argument(
+        "--lookback-hours",
+        type=int,
+        help="report events that ended within this many hours (behaviour 36, connectivity 12): "
+        "36 h lets the next good observation cover up to 24 h of failed ones",
+    )
     p.add_argument("--handoff", help="also write a compact summary of new incidents to this file")
     p.set_defaults(func=cmd_detect)
 
