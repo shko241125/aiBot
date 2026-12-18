@@ -288,6 +288,33 @@ const SENTINEL = (() => {
     return { key, name: sc.name, expect: sc.expect, pass: !!sc.check(r), ...r };
   }
 
-  return { DAY, WEEK, PRODUCTS, TH, HISTORY, SCENARIOS, baseline, clone, advance, events, runScenario, readPattern, fingerprint, bounded, clock };
+  /* ---- is the real sensor still observing? ----
+     The sensor session writes status/sensor in the site store after every scheduled tick:
+     last_ok (as_of of the last QUIET or FIRE, 'YYYY-MM-DDTHH:MMZ'), last_try, last_result, note.
+     Observations run every 6 hours and take up to ~10 minutes, so:
+       late    the last try failed, or one tick missed or still running late (no success for 7 h)
+       stopped two ticks in a row missed               (13 h)
+       gap     older than detect's 36 h look-back: the next good tick can no longer re-judge it all */
+  const HEALTH = { LATE_H: 7, STOP_H: 13, GAP_H: 36 };
+  const parseUtc = (v) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?Z$/.exec(String(v || ''));
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) : null;
+  };
+  const span = (h) => (h < 1 ? `${Math.max(0, Math.round(h * 60))}분` : h < 48 ? `${Math.floor(h)}시간 ${Math.floor((h % 1) * 60)}분` : `${Math.floor(h / 24)}일 ${Math.floor(h % 24)}시간`);
+  function sensorHealth(doc, nowMs) {
+    const ok = parseUtc(doc && doc.last_ok), tried = parseUtc(doc && doc.last_try);
+    const failed = tried !== null && (ok === null || tried > ok) ? String(doc.last_result || '실패') : null;
+    const failNote = failed ? ` 마지막 시도(${String(doc.last_try).slice(11, 16)} UTC)는 ${failed}${doc.note ? ': ' + String(doc.note).slice(0, 120) : ''}.` : '';
+    if (ok === null) return { level: 'unknown', ageH: null, last: null, text: '관측 기록이 아직 없습니다.' + failNote };
+    const ageH = Math.max(0, (nowMs - ok) / 3600000), last = String(doc.last_ok);
+    const base = { ageH, last, ago: span(ageH) };
+    if (ageH >= HEALTH.GAP_H) return { ...base, level: 'gap', text: `관측이 ${span(ageH)}째 멈춰 있습니다. 감지는 36시간까지만 되돌아보므로, 다시 돌아도 그 앞 구간은 판정되지 않습니다(--lookback-hours를 늘려 다시 판정 필요).` + failNote };
+    if (ageH >= HEALTH.STOP_H) return { ...base, level: 'stopped', text: `관측이 ${span(ageH)}째 성공하지 못했습니다. 정기 관측이 두 번 이상 연달아 빠졌습니다.` + failNote };
+    if (ageH >= HEALTH.LATE_H) return { ...base, level: 'late', text: `마지막 성공 관측이 ${span(ageH)} 전입니다. 정기 관측 한 번이 빠졌거나 늦어지고 있습니다.` + failNote };
+    if (failed) return { ...base, level: 'late', text: `마지막 관측 시도가 실패했습니다. 성공한 관측은 ${span(ageH)} 전입니다.` + failNote };
+    return { ...base, level: 'ok', text: '' };
+  }
+
+  return { DAY, WEEK, PRODUCTS, TH, HISTORY, SCENARIOS, HEALTH, baseline, clone, advance, events, runScenario, readPattern, fingerprint, bounded, clock, parseUtc, sensorHealth };
 })();
 if (typeof module !== 'undefined') module.exports = SENTINEL;

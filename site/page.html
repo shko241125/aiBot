@@ -77,6 +77,9 @@ th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--lin
 th { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; background: var(--sunk) }
 tr:last-child td { border-bottom: 0 } td.n { white-space: nowrap; font-size: 12.5px } td.w { min-width: 260px }
 .rev { font-size: 13px; color: var(--accent); font-weight: 500 }
+.health { border: 1px solid var(--warn); border-left-width: 4px; border-radius: 6px; background: var(--surface); padding: 10px 14px; font-size: 14px }
+.health b { color: var(--warn) } .health.crit { border-color: var(--crit) } .health.crit b { color: var(--crit) }
+#okBox.late b { color: var(--warn) } #okBox.crit b { color: var(--crit) }
 .pass { color: var(--good); font-weight: 600 } .fail { color: var(--crit); font-weight: 600 }
 .empty { padding: 18px 14px; color: var(--muted) }
 .filters { display: flex; flex-wrap: wrap; gap: 6px }
@@ -94,8 +97,10 @@ tr:last-child td { border-bottom: 0 } td.n { white-space: nowrap; font-size: 12.
     <div class="readout">
       <div><span>지금 (UTC)</span><b class="clock" id="utc">--:--:--</b></div>
       <div><span>다음 관측 예정</span><b class="clock" id="next">--:--</b><span id="nextIn">&nbsp;</span></div>
+      <div id="okBox"><span>마지막 성공 관측</span><b class="clock" id="lastOk">--:--</b><span id="lastOkAgo">불러오는 중</span></div>
     </div>
   </header>
+  <div class="health" id="health" role="status" hidden><b id="healthHead"></b> <span id="healthText"></span></div>
 
   <section aria-labelledby="h-now">
     <div class="head"><h2 id="h-now">감지 기준과 실제 기록</h2><span class="muted small" id="dbState">이력을 불러오는 중</span></div>
@@ -105,7 +110,7 @@ tr:last-child td { border-bottom: 0 } td.n { white-space: nowrap; font-size: 12.
       <div class="stat"><span>기록된 실제 이벤트</span><b id="kTotal">–</b><i id="kMajor">&nbsp;</i></div>
       <div class="stat"><span>원인 분류</span><b id="kTop">–</b><i id="kMix">&nbsp;</i></div>
     </div>
-    <p class="muted small">관측은 6시간마다(매 00:59, 06:59, 12:59, 18:59 UTC) 실행되고, 분석과 기록은 임계값을 넘었을 때만 실행됩니다. 위 시각은 설정된 일정에서 계산한 값이며 예약 시스템을 직접 읽은 것은 아닙니다.</p>
+    <p class="muted small">관측은 6시간마다(매 00:59, 06:59, 12:59, 18:59 UTC) 실행되고, 분석과 기록은 임계값을 넘었을 때만 실행됩니다. 다음 관측 시각은 설정된 일정에서 계산한 값이며 예약 시스템을 직접 읽은 것은 아닙니다. 마지막 성공 관측은 관측 세션이 매번 남기는 기록이고, 7시간 넘게 성공이 없으면 지연, 13시간이면 멈춤, 36시간이면 판정 빈 구간으로 경고합니다.</p>
   </section>
 
   <section aria-labelledby="h-sim">

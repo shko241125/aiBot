@@ -53,7 +53,7 @@ python3 -m sentinel detect --layer connectivity     # 장애 감지 계층 (fetc
 | `data/population.json` | 국가별 인구 (World Bank 2025) |
 | `sentinel/model.py`, `regional.py`, `evt.py`, `pipeline.py` | 연결성 계층 (장애 감지) |
 | `config/thresholds.json` | 연결성 계층 임계값 |
-| `site/` | 웹 관제 화면: `core.js`(감지기의 JS 이식과 모의 시나리오), `app.js`, `page.html` → `python3 site/build.py`로 `index.html` 생성, `node site/test_core.js`로 시나리오 검증. 게시 주소: https://claude.ai/artifact/Fx4D6eeqs3MXjeLeQXYFtA |
+| `site/` | 웹 관제 화면: `core.js`(감지기의 JS 이식과 모의 시나리오), `app.js`, `page.html` → `python3 site/build.py`로 `index.html` 생성, `node site/test_core.js`로 시나리오와 관측 상태 경고 검증. 게시 주소: https://claude.ai/artifact/Fx4D6eeqs3MXjeLeQXYFtA |
 | `ledger/incidents.jsonl` | 분석했거나 분석 중인 이벤트 (분석 세션이 기록) |
 | `reports/` | 이벤트별 분석 보고서와 연간 목록 |
 
@@ -82,6 +82,7 @@ sensor 세션 ── detect ── FIRE 또는 후속 갱신 시점일 때만 �
 
 - 감지는 표본을 떠야 하므로 sensor는 주기적으로 돌지만, 분석 예약은 임계값 초과라는 사건이 있을 때만 실행 시각을 얻는다.
 - `detect`는 최근 36시간 안에 끝난 이벤트까지 보고하므로(연결성 계층은 12시간) sensor 주기는 놓침이 아니라 감지 지연만 좌우한다. 관측이 연달아 실패해도 24시간까지는 다음 성공한 관측이 그 구간을 다시 판정한다(2026-12-17 IODA 오류로 4회 연속 실패한 뒤 도입). 이미 ledger에 있는 이벤트는 다시 올라오지 않는다.
+- sensor는 매 관측마다 웹 화면 저장소의 `status/sensor` 문서에 마지막 성공 관측 시각(`last_ok`)과 마지막 시도 결과를 남긴다. 웹 화면은 이를 머리글에 "마지막 성공 관측"으로 띄우고, 성공 없이 7시간이면 지연, 13시간이면 멈춤, 36시간(감지가 되돌아보는 범위)이면 판정 빈 구간으로 경고한다. 예약 자체가 깨워 주지 않아도 시간이 흐르면 경고가 뜬다(2026-12-17 4회 연속 실패가 화면에 보이지 않은 뒤 도입).
 - 전용 세션을 쓰는 이유(2026-12-01 drill에서 확인): 예약 작업이 직접 띄운 새 세션, 그리고 예약을 즉시 실행("fire")해서 생기는 새 세션에는 다른 예약을 다루는 도구도 이 repo에 push할 권한도 없다. repo를 연결해 만든 세션에는 둘 다 있고, 예약된 실행은 그 세션으로 전달된다.
 - 두 예약의 지시문은 묶인 세션 안에서만 바꿀 수 있다. 그래서 절차는 지시문이 아니라 위 두 문서에 둔다.
 - 멈추려면 sensor 예약 작업을 비활성화한다. 전용 세션을 지우거나 보관하면 그 세션을 깨우는 예약도 갈 곳을 잃는다.

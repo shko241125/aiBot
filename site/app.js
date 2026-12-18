@@ -206,10 +206,35 @@
     b.addEventListener('click', () => { filter = c; for (const x of filters.children) x.setAttribute('aria-pressed', String(x.textContent === c)); drawHistory(); });
     filters.append(b);
   }
+  /* ---- is the real sensor still observing? status/sensor is written by the sensor session every tick ---- */
+  let sensorDoc, sensorRead = 'wait';
+  const HEAD = { late: '관측 지연', stopped: '관측 멈춤', gap: '관측 멈춤: 판정 빈 구간', unknown: '관측 기록 없음' };
+  function drawHealth() {
+    const box = $('okBox'), banner = $('health');
+    if (sensorRead !== 'ok') {
+      $('lastOk').textContent = '--:--';
+      $('lastOkAgo').textContent = sensorRead === 'wait' ? '불러오는 중' : sensorRead === 'none' ? '저장소 연결 안 됨' : '읽지 못함';
+      box.className = ''; banner.hidden = true; return;
+    }
+    const h = S.sensorHealth(sensorDoc, Date.now());
+    $('lastOk').textContent = h.last ? `${h.last.slice(5, 10)} ${h.last.slice(11, 16)}` : '--:--';
+    $('lastOkAgo').textContent = h.last ? `${h.ago} 전` : '기록 없음';
+    const crit = h.level === 'stopped' || h.level === 'gap';
+    box.className = h.level === 'ok' ? '' : crit ? 'crit' : 'late';
+    banner.hidden = h.level === 'ok';
+    banner.className = 'health' + (crit ? ' crit' : '');
+    $('healthHead').textContent = HEAD[h.level] || '';
+    $('healthText').textContent = h.text;
+  }
+  setInterval(drawHealth, 60000);
+
   (async () => {
     const stateEl = $('dbState');
     const db = window.claude && window.claude.use ? await window.claude.use('db') : null;
-    if (!db) { stateEl.textContent = '이력 저장소에 연결되지 않음 (로그인한 사용자에게만 보입니다)'; drawHistory(); return; }
+    if (!db) { stateEl.textContent = '이력 저장소에 연결되지 않음 (로그인한 사용자에게만 보입니다)'; sensorRead = 'none'; drawHealth(); drawHistory(); return; }
+    db.collection('status').doc('sensor').onSnapshot((snap) => {
+      sensorDoc = snap && snap.exists ? snap.data() : null; sensorRead = 'ok'; drawHealth();
+    }, () => { sensorRead = 'error'; drawHealth(); });
     const slow = setTimeout(() => { stateEl.textContent = '이력 응답이 늦어지고 있습니다'; }, 10000);
     db.collection('events').orderBy('onset', 'desc').limit(300).onSnapshot((snap) => {
       clearTimeout(slow);

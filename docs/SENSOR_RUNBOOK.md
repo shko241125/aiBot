@@ -15,7 +15,29 @@ It takes about three minutes and needs only the Python standard library. It look
 events in how people use the Internet (what it measures: `docs/BEHAVIOUR.md`). The printed line
 looks like `SENTINEL_STATUS=<status> new_incidents=<n> as_of=<time> [stale=...]`.
 
-If the command fails, run it once more. If it fails again, reply with the last line of the error and stop.
+If the command fails, run it once more. If it fails again, do step 1b with `ERROR`, then reply with
+the last line of the error and stop.
+
+## 1b. Leave a heartbeat for the site
+
+The site (https://claude.ai/artifact/Fx4D6eeqs3MXjeLeQXYFtA) shows when the sensor last observed
+successfully and warns when that is too long ago (7 h late, 13 h stopped, 36 h gap). It can only
+know this from the document `sensor` in the collection `status` of its data store, so write it on
+every tick, also when detect failed. Skip this step in a drill (section 3).
+
+Use the `ArtifactData` tool (load it through tool search if it is deferred), passing that URL.
+If you do not have it, add `site=no-tool` to your reply and go on. `get` the document first.
+
+- `QUIET` or `FIRE`: `set` it with string fields `last_ok` and `last_try` (both the `as_of` value
+  of the status line, `YYYY-MM-DDTHH:MMZ`), `last_result` (the status) and `note` (empty).
+- `DEGRADED` or `ERROR`: traffic was not judged, so keep `last_ok`. If the document exists,
+  `update` it with `last_try` (the `as_of` value, or for `ERROR` the current UTC time as
+  `date -u +%Y-%m-%dT%H:%MZ`), `last_result` and `note` (the `stale=` part of the status line, or
+  the last line of the error, at most 120 characters), passing the `version` you read as
+  `if_version`. If it does not exist, `set` it with those fields and no `last_ok`.
+
+Never write anything else in the store. A failed write does not stop the tick: add `site=failed`
+to your reply and go on.
 
 ## 2. Act on the status
 
@@ -49,7 +71,7 @@ working around it.
 ## 3. Drills
 
 If the message that woke you contains a line `DRILL as_of=<time>`, add `--as-of <time>` after
-`detect` and otherwise proceed exactly as above, including arming the analysis task on `FIRE`, so
+`detect`, skip step 1b (a replayed moment is not an observation), and otherwise proceed exactly as above, including arming the analysis task on `FIRE`, so
 that a drill exercises the whole sensor path. The one difference: in a drill, ignore the 2-hour
 rule in step 2 (a drill is deliberate; still do not re-arm a task that is already armed). Add the
 content of `/tmp/handoff.json` to your reply.
@@ -60,5 +82,6 @@ same `DRILL` line with that hand-off.
 
 ## Limits
 
-Do not analyse the incident yourself. Do not edit, commit or push anything. Do not change
+Do not analyse the incident yourself. Do not edit, commit or push anything; the only thing you
+write is the heartbeat document of step 1b. Do not change
 thresholds, task prompts, settings or the environment. Nobody is watching, so do not ask questions.

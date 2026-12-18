@@ -77,6 +77,9 @@ th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--lin
 th { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; background: var(--sunk) }
 tr:last-child td { border-bottom: 0 } td.n { white-space: nowrap; font-size: 12.5px } td.w { min-width: 260px }
 .rev { font-size: 13px; color: var(--accent); font-weight: 500 }
+.health { border: 1px solid var(--warn); border-left-width: 4px; border-radius: 6px; background: var(--surface); padding: 10px 14px; font-size: 14px }
+.health b { color: var(--warn) } .health.crit { border-color: var(--crit) } .health.crit b { color: var(--crit) }
+#okBox.late b { color: var(--warn) } #okBox.crit b { color: var(--crit) }
 .pass { color: var(--good); font-weight: 600 } .fail { color: var(--crit); font-weight: 600 }
 .empty { padding: 18px 14px; color: var(--muted) }
 .filters { display: flex; flex-wrap: wrap; gap: 6px }
@@ -94,8 +97,10 @@ tr:last-child td { border-bottom: 0 } td.n { white-space: nowrap; font-size: 12.
     <div class="readout">
       <div><span>지금 (UTC)</span><b class="clock" id="utc">--:--:--</b></div>
       <div><span>다음 관측 예정</span><b class="clock" id="next">--:--</b><span id="nextIn">&nbsp;</span></div>
+      <div id="okBox"><span>마지막 성공 관측</span><b class="clock" id="lastOk">--:--</b><span id="lastOkAgo">불러오는 중</span></div>
     </div>
   </header>
+  <div class="health" id="health" role="status" hidden><b id="healthHead"></b> <span id="healthText"></span></div>
 
   <section aria-labelledby="h-now">
     <div class="head"><h2 id="h-now">감지 기준과 실제 기록</h2><span class="muted small" id="dbState">이력을 불러오는 중</span></div>
@@ -105,7 +110,7 @@ tr:last-child td { border-bottom: 0 } td.n { white-space: nowrap; font-size: 12.
       <div class="stat"><span>기록된 실제 이벤트</span><b id="kTotal">–</b><i id="kMajor">&nbsp;</i></div>
       <div class="stat"><span>원인 분류</span><b id="kTop">–</b><i id="kMix">&nbsp;</i></div>
     </div>
-    <p class="muted small">관측은 6시간마다(매 00:59, 06:59, 12:59, 18:59 UTC) 실행되고, 분석과 기록은 임계값을 넘었을 때만 실행됩니다. 위 시각은 설정된 일정에서 계산한 값이며 예약 시스템을 직접 읽은 것은 아닙니다.</p>
+    <p class="muted small">관측은 6시간마다(매 00:59, 06:59, 12:59, 18:59 UTC) 실행되고, 분석과 기록은 임계값을 넘었을 때만 실행됩니다. 다음 관측 시각은 설정된 일정에서 계산한 값이며 예약 시스템을 직접 읽은 것은 아닙니다. 마지막 성공 관측은 관측 세션이 매번 남기는 기록이고, 7시간 넘게 성공이 없으면 지연, 13시간이면 멈춤, 36시간이면 판정 빈 구간으로 경고합니다.</p>
   </section>
 
   <section aria-labelledby="h-sim">
@@ -464,7 +469,34 @@ const SENTINEL = (() => {
     return { key, name: sc.name, expect: sc.expect, pass: !!sc.check(r), ...r };
   }
 
-  return { DAY, WEEK, PRODUCTS, TH, HISTORY, SCENARIOS, baseline, clone, advance, events, runScenario, readPattern, fingerprint, bounded, clock };
+  /* ---- is the real sensor still observing? ----
+     The sensor session writes status/sensor in the site store after every scheduled tick:
+     last_ok (as_of of the last QUIET or FIRE, 'YYYY-MM-DDTHH:MMZ'), last_try, last_result, note.
+     Observations run every 6 hours and take up to ~10 minutes, so:
+       late    the last try failed, or one tick missed or still running late (no success for 7 h)
+       stopped two ticks in a row missed               (13 h)
+       gap     older than detect's 36 h look-back: the next good tick can no longer re-judge it all */
+  const HEALTH = { LATE_H: 7, STOP_H: 13, GAP_H: 36 };
+  const parseUtc = (v) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?Z$/.exec(String(v || ''));
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) : null;
+  };
+  const span = (h) => (h < 1 ? `${Math.max(0, Math.round(h * 60))}분` : h < 48 ? `${Math.floor(h)}시간 ${Math.floor((h % 1) * 60)}분` : `${Math.floor(h / 24)}일 ${Math.floor(h % 24)}시간`);
+  function sensorHealth(doc, nowMs) {
+    const ok = parseUtc(doc && doc.last_ok), tried = parseUtc(doc && doc.last_try);
+    const failed = tried !== null && (ok === null || tried > ok) ? String(doc.last_result || '실패') : null;
+    const failNote = failed ? ` 마지막 시도(${String(doc.last_try).slice(11, 16)} UTC)는 ${failed}${doc.note ? ': ' + String(doc.note).slice(0, 120) : ''}.` : '';
+    if (ok === null) return { level: 'unknown', ageH: null, last: null, text: '관측 기록이 아직 없습니다.' + failNote };
+    const ageH = Math.max(0, (nowMs - ok) / 3600000), last = String(doc.last_ok);
+    const base = { ageH, last, ago: span(ageH) };
+    if (ageH >= HEALTH.GAP_H) return { ...base, level: 'gap', text: `관측이 ${span(ageH)}째 멈춰 있습니다. 감지는 36시간까지만 되돌아보므로, 다시 돌아도 그 앞 구간은 판정되지 않습니다(--lookback-hours를 늘려 다시 판정 필요).` + failNote };
+    if (ageH >= HEALTH.STOP_H) return { ...base, level: 'stopped', text: `관측이 ${span(ageH)}째 성공하지 못했습니다. 정기 관측이 두 번 이상 연달아 빠졌습니다.` + failNote };
+    if (ageH >= HEALTH.LATE_H) return { ...base, level: 'late', text: `마지막 성공 관측이 ${span(ageH)} 전입니다. 정기 관측 한 번이 빠졌거나 늦어지고 있습니다.` + failNote };
+    if (failed) return { ...base, level: 'late', text: `마지막 관측 시도가 실패했습니다. 성공한 관측은 ${span(ageH)} 전입니다.` + failNote };
+    return { ...base, level: 'ok', text: '' };
+  }
+
+  return { DAY, WEEK, PRODUCTS, TH, HISTORY, SCENARIOS, HEALTH, baseline, clone, advance, events, runScenario, readPattern, fingerprint, bounded, clock, parseUtc, sensorHealth };
 })();
 
 
@@ -678,10 +710,35 @@ const SENTINEL = (() => {
     b.addEventListener('click', () => { filter = c; for (const x of filters.children) x.setAttribute('aria-pressed', String(x.textContent === c)); drawHistory(); });
     filters.append(b);
   }
+  /* ---- is the real sensor still observing? status/sensor is written by the sensor session every tick ---- */
+  let sensorDoc, sensorRead = 'wait';
+  const HEAD = { late: '관측 지연', stopped: '관측 멈춤', gap: '관측 멈춤: 판정 빈 구간', unknown: '관측 기록 없음' };
+  function drawHealth() {
+    const box = $('okBox'), banner = $('health');
+    if (sensorRead !== 'ok') {
+      $('lastOk').textContent = '--:--';
+      $('lastOkAgo').textContent = sensorRead === 'wait' ? '불러오는 중' : sensorRead === 'none' ? '저장소 연결 안 됨' : '읽지 못함';
+      box.className = ''; banner.hidden = true; return;
+    }
+    const h = S.sensorHealth(sensorDoc, Date.now());
+    $('lastOk').textContent = h.last ? `${h.last.slice(5, 10)} ${h.last.slice(11, 16)}` : '--:--';
+    $('lastOkAgo').textContent = h.last ? `${h.ago} 전` : '기록 없음';
+    const crit = h.level === 'stopped' || h.level === 'gap';
+    box.className = h.level === 'ok' ? '' : crit ? 'crit' : 'late';
+    banner.hidden = h.level === 'ok';
+    banner.className = 'health' + (crit ? ' crit' : '');
+    $('healthHead').textContent = HEAD[h.level] || '';
+    $('healthText').textContent = h.text;
+  }
+  setInterval(drawHealth, 60000);
+
   (async () => {
     const stateEl = $('dbState');
     const db = window.claude && window.claude.use ? await window.claude.use('db') : null;
-    if (!db) { stateEl.textContent = '이력 저장소에 연결되지 않음 (로그인한 사용자에게만 보입니다)'; drawHistory(); return; }
+    if (!db) { stateEl.textContent = '이력 저장소에 연결되지 않음 (로그인한 사용자에게만 보입니다)'; sensorRead = 'none'; drawHealth(); drawHistory(); return; }
+    db.collection('status').doc('sensor').onSnapshot((snap) => {
+      sensorDoc = snap && snap.exists ? snap.data() : null; sensorRead = 'ok'; drawHealth();
+    }, () => { sensorRead = 'error'; drawHealth(); });
     const slow = setTimeout(() => { stateEl.textContent = '이력 응답이 늦어지고 있습니다'; }, 10000);
     db.collection('events').orderBy('onset', 'desc').limit(300).onSnapshot((snap) => {
       clearTimeout(slow);
