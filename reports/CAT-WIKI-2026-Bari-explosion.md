@@ -1,6 +1,6 @@
 # CAT-WIKI-2026-Bari-explosion — 세르비아 Barič, Prva Iskra 방산 화약 공장 폭발
 
-> 최신 (2026-12-15 기준): 사망 14명(12-13 내무장관 직무대행 Ivica Dačić), 의료 지원을 받은 사람 1,700명 이상(ČTK 1,772명). 원인은 밝혀지지 않았고, 조직범죄 검찰(JTOK)이 사건을 맡아 조사 중이다(사보타주 가능성 배제 안 함).
+> 최신 (2026-12-19 기준): 사망 16명(12-18 세르비아 내무부(MUP) 발표, 14명 신원 확인·2명 확인 중), 의료 지원을 받은 사람 1,700명 이상(1,772명), 병원 치료 중 212명(보건부, Novosti 보도). 화재는 꺼졌다는 보도가 있다. 원인은 아직 밝혀지지 않았고, 조직범죄 검찰(JTOK)이 현장 감식과 증거 수집을 지휘하고 있다.
 
 - 분류: `disaster` / 신뢰도: `high`
 - 같은 사건의 다른 id: `CAT-USGS-us7000u5tx` (USGS, `duplicate`로 닫고 이 보고서를 가리킴)
@@ -88,3 +88,16 @@
 - **원인과 조사.** 원인은 여전히 밝혀지지 않았다. 대검찰청(Supreme Public Prosecutor's Office)이 사건을 조직범죄 검찰(JTOK)에 맡겼다. 앞서 Beograd 고등검찰청은 사건에서 손을 뗐다. JTOK 검사가 이른 아침부터 현장에 있었다. 국방장관 Bratislav Gašić은 사보타주를 배제하지 않았고 과실과 인적 오류도 살펴야 한다고 말했다. 대통령 직무대행은 원인을 추측하지 말라고 당부했다. ([Times of Oman, "Serbian prosecutors probe deadly blast"](https://timesofoman.com/article/180292-serbian-prosecutors-probe-deadly-blast-at-explosives-factory), [Kosovo Online, 2026-12-12](https://www.kosovo-online.com/en/news/politics/gasic-possibility-sabotage-prva-iskra-factory-baric-not-ruled-out-12-12-2026)) 이 보고서는 출처가 말한 것 이상을 추정하지 않는다.
 - **분류.** 원인이 정해지지 않았으므로 `disaster`를 유지한다.
 - **최종 여부.** 세르비아 정부가 최종 수치를 발표했다는 출처는 찾지 못했다. 12-13 시점 화재가 계속됐고 조사가 진행 중이다. 추적을 이어간다.
+
+### 갱신 2 (2026-12-19)
+
+7일 점검(12-19)에 다시 검색했다. tribuneindia.com, en.wikipedia.org는 이 세션에서 열지 못했고(DNS 실패, network 허용 범위 밖) 사실 서술은 모두 웹 검색 발췌문에 기댄다. 갱신 1(12-15)은 사망 14명, 1,700명 이상(1,772명) 의료 지원, 입원 118명(N1), 원인 조사 중으로 적었다.
+
+- **사망: 14명 → 16명.** 세르비아 내무부(MUP)는 2026-12-18에 Barič의 "Prva iskra – namenska proizvodnja" 공장 폭발과 화재로 16명이 숨졌다고 발표했다. 14명은 신원이 확인됐고 2명은 아직 확인 중이다. MUP는 확인된 사람의 이니셜을 공개했다. 사망자 가운데 소방구조대원 1명이 있고, 나머지 15명 가운데 헌병대(Žandarmerija) 대원 1명이 있다. ([Tanjug, "MUP: U eksploziji u Bariču poginulo 16 osoba"](https://www.tanjug.rs/srbija/hronika/307708/mup-u-eksploziji-u-baricu-poginulo-16-osoba-za-dve-osobe-utvrduje-se-identitet/vest), [Insajder](https://insajder.net/drustvo/mup-identifikovano-14-od-za-sada-16-stradalih-u-pozaru-i-eksploziji-u-baricu), [Kosovo Online](https://www.kosovo-online.com/vesti/drustvo/mup-srbije-u-baricu-utvrdjeno-za-sada-da-je-stradalo-16-osoba-za-14-utvrdjen), [Naslovi.net/Newsmax Balkans, 2026-12-18](https://naslovi.net/2026-12-18/newsmax-balkans/mup-identifikovao-14-stradalih-u-eksploziji-u-baricu-potvrdjena-smrt-16-osoba/42760735), [ANI, 2026-12-19](https://www.aninews.in/news/world/middle-east/death-toll-rises-to-16-in-serbias-prva-iskra-factory-accident-48-rescued-fire-extinguished20261219045214/)) 앞서 Dačić는 마을 밖에서 숨진 2명을 부검하며 폭발과의 관련을 확인 중이라고 말했다([Novosti](https://www.novosti.rs/hronika/nesrece/1680808/dacic-baricu-moguce-ima-jos-zrtava-dve-preminule-osobe-van-naselja-na-obdukciji-utvrdjuje-veza-eksplozijom), 게시 일자 미확인). 늘어난 2명이 이들인지는 확인하지 못했다. 원래 보고서가 적은 단독 보도 "15명"(UNN)은 여전히 다른 출처로 확인되지 않았다.
+- **폭발 시각(MUP).** MUP 발표를 전한 보도는 폭발과 화재가 2026-12-12 현지 03:14경 일어났다고 적었다(위 MUP 발표 보도). 원래 보고서는 언론의 "03:30경"과 USGS 폭발 기록 02:40:36Z(현지 03:40)를 적었다. USGS 기록은 연쇄 폭발 가운데 하나를 잡은 것일 수 있다(추론). 원래 보고서의 두 시각은 출처가 적은 대로이므로 정정하지 않고, MUP 시각을 함께 적는다.
+- **부상과 입원.** 의료 지원을 받은 사람은 여전히 1,700명 이상(1,772명)이다. 이를 늘린 공식 집계는 찾지 못했다. 1,800명 이상이라는 보도도 있으나 공식 출처는 확인하지 못했다. 보건부는 Barič 참사 부상자 212명이 세르비아 전역에서 병원 치료를 받고 있고 그중 207명이 입원 중이라고 밝혔다([Novosti, "Oglasilo se Ministarstvo zdravlja"](https://www.novosti.rs/drustvo/vesti/1681391/oglasilo-ministarstvo-zdravlja-najnovije-informacije-stanju-povredjenih-barica), 게시 일자 미확인. 검색 발췌문은 12-16 기준, 중환자 23명이라고 적었으나 원문 미확인). 갱신 1의 118명은 N1 제목상 Beograd 내 입원 수여서 범위가 다르다. 군사의학원(VMA)은 입원 당시 14명이 생명이 위독했다고 밝혔다([Novosti](https://www.novosti.rs/drustvo/vesti/1680590/14-pacijenata-bilo-vitalno-ugrozeno-oglasili-vma-stanju-povredjenih-baricu), 게시 일자 미확인). 중화상자 2명은 사고 당일 빈 종합병원으로 옮겨졌다(Simple English Wikipedia "2026 Barič explosion" 발췌문, 일자 미확인).
+- **구조와 화재.** 잔해에서 48명이 구조됐다(갱신 전과 같음). 비상관리 부문 979명이 투입됐다(ANI, 2026-12-19). 비상관리 책임자 Luka Čaušić은 Blok B 화재를 진화했고 Blok A 일부가 연기를 내고 있다고 말했다([N1](https://n1info.rs/vesti/causic-ugasen-pozar-u-bloku-b-fabrike-prva-iskra/), 게시 일자 미확인). 화재는 폭발 5일 뒤 완전히 꺼졌다는 보도가 있다([Pollar](https://pollar.news/en/event/bari-factory-blast-fire-out), 게시 일자 미확인).
+- **원인과 조사.** 원인은 여전히 밝혀지지 않았다. 조직범죄 검찰(JTOK)이 현장 감식과 증거 수집을 지휘한다(위 MUP 발표 보도). 수사관들은 보안 카메라 영상과 컴퓨터 장비를 확보했다. 공장 안이 거의 다 타서 증거 수집이 어려울 수 있다는 보도가 있다([Danas](https://www.danas.rs/vesti/drustvo/istraga-eksplozija-baric-prva-iskra-pozar-dokazi/), 게시 일자 미확인). 국방장관 직무대행은 여전히 사보타주 가능성을 배제하지 않았다(ANI, 2026-12-19). 이 보고서는 출처가 말한 것 이상을 추정하지 않는다.
+- **피해와 지원.** EU가 피해 지역 정리와 기반시설 복구에 6,000만 유로를 배정할 계획이라는 보도가 있다. 집계 사이트 발췌문뿐이어서 EU 원문으로 확인하지 못했다. 피해 규모를 집계한 공식 수치는 여전히 찾지 못했다.
+- **분류.** 원인이 정해지지 않았으므로 `disaster`를 유지한다.
+- **최종 여부.** MUP는 16명을 "현재까지(za sada)"의 수로 밝혔고 2명의 신원이 확인 중이다. 원인도 정해지지 않았다. 최종 조건이 성립하지 않으므로 추적을 이어간다.
