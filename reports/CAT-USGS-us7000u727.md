@@ -1,5 +1,7 @@
 # CAT-USGS-us7000u727 — 홋카이도 동쪽 해역(남쿠릴 인근) M7.1 지진
 
+> 최신 (2026-12-19 기준): 사망·부상자 보고 없음(일본 消防庁 인적 피해 미확인, 러시아 MChS 사상자 없음), 일본 根室市 외벽 붕괴 2건·中標津町 役場 천장 패널 낙하, 러시아 관할 남쿠릴(일본은 영유권 주장) 남쿠릴 지구 공동주택 17동 마감재 손상·시코탄 공공시설 2곳 손상, JMA 규모 M7.4(Mw7.1)·깊이 52 km, 사할린 쓰나미 경보 12-19 02:53(사할린 시각) 해제, JMA 후발지진 주의정보는 12-25 22:00 JST까지 유효.
+
 - 분류: `disaster` / 신뢰도: `high`
 - 재현 조건: `python3 -m sentinel detect` (live, 기본 36시간 lookback, as_of 2026-12-18T19:08Z)
 - 분석 시점: 2026-12-18 19:15Z~19:40Z 경
@@ -69,3 +71,46 @@ USGS 자료(event detail GeoJSON, 2026-12-18 19:13Z 조회; PAGER 버전 1797606
 ## 5. 감지기에 대한 시사점
 
 없음. 사건은 USGS catalogue로 정상적으로 잡혔고, 트래픽이 움직이지 않은 것은 사건 규모(인구가 적은 지역, 쓰나미 경보 없음)와 맞는다.
+
+## 갱신 이력
+
+### 갱신 1 (2026-12-19)
+
+1일 점검(2026-12-19 13:06Z detect 이후, 13:10Z~13:40Z 경 조사). 사상자 보고는 여전히 없고, 피해 세부와 공식 수치가 더 나왔다. 원문 보고서의 사실 하나를 바로잡는다.
+
+**정정**
+- 후발지진 주의정보 대상: "홋카이도와 동북 연안 6개 현의 182개 시정촌" → **홋카이도부터 지바(千葉)현까지 7개 도·현의 182개 시정촌**. 동북 지방만이 아니라 간토의 지바현까지 포함된다. ([時事通信, 2026-12-19](https://www.jiji.com/jc/article?k=2026121900025&g=soc), [日本経済新聞, 2026-12-19](https://www.nikkei.com/article/DGXZQOUD190A20Z11C26A2000000/), [nacionale/Reuters, 2026-12-19](https://www.nacionale.com/en/articles/japan-earthquake-today-hokkaido-magnitude-7-2-tsunami-warning-nemuro))
+
+**JMA 규모·깊이 (미확인 → 확인)**
+- 속보 M7.2·깊이 약 40 km → **M7.4, 깊이 52 km(잠정), 모멘트 규모 Mw7.1**. 기상청 보도발표 「令和８年12月18日21時55分頃の北海道東方沖の地震について」(2026-12-19 00:00 발표 자료, 00:15 후발지진 주의정보와 함께)와 이를 인용한 보도 기준. 진원은 "根室半島 동북동 약 100 km". 일부 매체는 깊이를 "약 50 km"로 적었다. 기상청 사이트는 이 세션에서 열리지 않아 검색 요약으로 확인했다. ([気象庁 報道発表, 2026-12-19](https://www.jma.go.jp/jma/press/2612/19a/202612190000.html), [読売新聞 via Yahoo!ニュース, 2026-12-19](https://news.yahoo.co.jp/articles/bc8a658bf9558df1b815fab11a27b872370a5a34), [weathernews, 2026-12-18](https://weathernews.jp/news/202612/182155quake/))
+
+**USGS 갱신 (2026-12-19 12:58Z~13:10Z 갱신분, 13:15Z 경 조회)**
+- 규모 Mww 7.1, 깊이 79.7 km, PAGER yellow(경제 yellow, 사망 green: 0명 확률 약 90%)는 그대로.
+- ShakeMap v4 / PAGER 재계산으로 노출 인구가 바뀌었다: 일본(JP) MMI V 약 2만 → **약 59,700명**, MMI IV 약 2,000 → **약 28,900명**; 러시아(RU) 측 MMI VI 약 9,100 → **약 6,500명**, MMI VII 6명 → **0명**(RU MMI V 약 16,200명). 최대 MMI(ShakeMap) 6.6 유지. 根室 추정 MMI 5.1 → 4.8.
+- DYFI 35건 → **42건**, 최대 CDI 6.7.
+- 추가 moment tensor: Mwc 7.1(깊이 68.4 km), Mwb 7.1(깊이 63 km). USGS 해설: 섭입한 태평양판 내부의 중간 깊이(intermediate-depth) 사교 단층 운동, 쿠릴-캄차카 해구에서 북서쪽 약 110 km.
+- Ground failure: 산사태 green, 액상화 hazard yellow·노출 인구 green(약 120명).
+- 여진: 반경 400 km에서 M4.5 이상 여진 없음. 최대는 2026-12-18 19:37Z mb 4.4 "66 km ENE of Shikotan", 깊이 64 km(us7000u75d).
+  ([USGS us7000u727](https://earthquake.usgs.gov/earthquakes/eventpage/us7000u727), [USGS us7000u75d](https://earthquake.usgs.gov/earthquakes/eventpage/us7000u75d))
+
+**쓰나미**
+- 일본: 기상청은 22:00 JST 쓰나미 예보(약간의 해면 변동)를 냈고, 해면 변동은 20 cm 미만으로 예상되었다(Reuters 인용). 일본 연안 실측값은 찾지 못했다. ([nacionale/Reuters, 2026-12-19](https://www.nacionale.com/en/articles/japan-earthquake-today-hokkaido-magnitude-7-2-tsunami-warning-nemuro), [NHK, 2026-12-18](https://news.web.nhk/newsweb/na/nd-20261218de93994))
+- 러시아 측: 사할린 수문기상청 쓰나미센터가 **12-19 02:53 사할린 시각(15:53Z, 모스크바 18:53)에 경보를 해제**했다. 실측 파고는 어느 보도에도 없다(예측치 1.6 m만 보도). ([astv.ru, 2026-12-19](https://astv.ru/news/criminal/2026-12-19-moshnoe-zemletryasenie-proizoshlo-u-kuril-ob-yavlena-trevoga-cunami), [sakh.online, 2026-12-19](https://sakh.online/news/24/2026-12-19/ob-yavlyali-trevogu-tsunami-nochyu-na-kurilah-zaregistrirovano-silneyshee-zemletryasenie-534922), [digirpt, 2026-12-18](https://digirpt.com/2026/12/18/kurily-zemlet-2026/))
+
+**일본 피해**
+- 인적 피해: 消防庁·경찰청은 인적 피해를 확인하지 못했다고 보고(防災庁 재해경계회의, 2026-12-19 새벽). 홋카이도 경찰도 부상 보고 없음. 消防庁의 이 지진 피해 보고서(「被害及び消防機関等の対応状況」) 자체는 검색에서 찾지 못했다. ([読売新聞 via Yahoo!ニュース, 2026-12-19](https://news.yahoo.co.jp/articles/bc8a658bf9558df1b815fab11a27b872370a5a34), [ANN via Yahoo!ニュース, 2026-12-19](https://news.yahoo.co.jp/articles/8b126ea778698d0fb16f8fec014a50484cd4e066), [日テレNEWS via Yahoo!ニュース, 2026-12-19](https://news.yahoo.co.jp/articles/81eedf51868903b86eabb197863a3987b1e6647c))
+- 건물: 根室市 외벽 붕괴(박락) **2건**(원문은 "일부 붕괴"로만 적음). 中標津町(진도 5약) 役場 1층 4곳에서 천장 패널(가로 1 m×세로 30 cm, 십수 장) 낙하, 엘리베이터 1기 정지. 中標津町 공동주택에서 온수 설비·보일러 배관이 어긋나 누수로 벽·가재 피해. 中標津町 편의점 상품 낙하. 住家 전괴·반괴 집계는 나오지 않았다. ([HBC via Yahoo!ニュース, 2026-12-19](https://news.yahoo.co.jp/articles/6acb594ae4429e22d8158a190d546ad2eb48249d), [HTB via Yahoo!ニュース, 2026-12-19](https://news.yahoo.co.jp/articles/9f07884a4ebdec75d86654c11aaf7bc703d7ec83), [UHB via Yahoo!ニュース, 2026-12-19](https://news.yahoo.co.jp/articles/1a0a9579fba3970186bf4ea074741d05bfdf889a))
+- 철도: JR 홋카이도 釧網線·花咲線은 12-19 첫차부터 운행을 보류했다가 **12-19 13:30 JST 지나 운행 재개**. ([NHK, 2026-12-19](https://news.web.nhk/newsweb/na/nd-20261219de94259))
+- 전력·원전: 홋카이도전력 정전 없음, 泊 원전 및 아오모리현 원전 이상 없음(원자력규제위원회). ([nacionale/Reuters, 2026-12-19](https://www.nacionale.com/en/articles/japan-earthquake-today-hokkaido-magnitude-7-2-tsunami-warning-nemuro))
+- 진도 추가: 函館市·盛岡市, 아오모리현 八戸市 南郷·東北町·おいらせ町·東通村 등에서 진도 4. ([読売新聞 via Yahoo!ニュース, 2026-12-19](https://news.yahoo.co.jp/articles/bc8a658bf9558df1b815fab11a27b872370a5a34), [青森放送 via Yahoo!ニュース, 2026-12-19](https://news.yahoo.co.jp/articles/d0a9f6f7f12e126b91fc8356e126e98454fcffeb))
+- 기상청은 강하게 흔들린 홋카이도 시정촌의 토사재해 경보 기준을 잠정적으로 낮춰 운용한다고 발표했다(2026-12-19). ([気象庁, 2026-12-19](https://www.jma.go.jp/jma/press/2612/19c/20261219_zantei.html))
+
+**러시아 관할 남쿠릴(일본은 영유권 주장) 피해**
+- 남쿠릴 지구(Yuzhno-Kurilsky) 시장 Pavel Gomilevsky: **공동주택 17동에서 마감층 손상**. Yuzhno-Kurilsk(쿠나시르섬) 86동 점검 결과 심각한 손상 없음; Malokurilskoye(시코탄섬) 36동 중 7동, Krabozavodskoye(시코탄섬) 26동 중 10동 마감 손상. 시코탄의 스포츠학교 분원 "Afalina"와 Malokurilskoye 문화회관 2곳이 큰 손상. 보일러·급수·전력망은 정상 가동. 사상자 보고 없음(MChS 예비 정보). ([TASS, 2026-12-19](https://tass.ru/proisshestviya/28434871), [MK, 2026-12-19](https://www.mk.ru/incident/2026/12/19/v-17-domakh-rossiyskogo-regiona-vyyavili-povrezhdeniya-posle-zemletryaseniya.html), [Life.ru, 2026-12-19](https://life.ru/p/na-yuzhnyh-kurilah-povrezhdeniya-vyyavili-v-17-domah-posle-zemletryaseniya))
+
+**후발지진 주의정보**
+- 12-19 00:15 JST 발표, 특별한 주의 기간은 **2026-12-25 22:00 JST까지**(점검 시점 유효). 2022-12 운용 시작 후 3번째(2025-12, 2026-04-20에 이어). 기상청은 강하게 흔들린 지역에서 약 1주일 최대 진도 5강 정도의 지진에 주의를 당부했다. ([時事通信, 2026-12-19](https://www.jiji.com/jc/article?k=2026121900025&g=soc), [mediadogs, 2026-12-19](https://mediadogs.jp/2026/12/19/kouhatsu-jishin-advisory-hokkaido-sanriku/))
+
+**여전히 미확인**
+- 消防庁 공식 피해 보고(제n보) 원문, 일본 연안 쓰나미 실측값, 러시아 측 실측 파고, 기상청 최종 깊이(52 km vs 약 50 km).
+- 차단된 출처: www.jma.go.jp, tass.ru, news.ksb.co.jp, tokyonewsmedia.com(직접 열람 불가, 검색 요약에 의존). www.tsunami.gov도 원문 보고서 때와 같이 미확인.
