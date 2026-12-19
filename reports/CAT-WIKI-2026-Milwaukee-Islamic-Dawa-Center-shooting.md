@@ -1,5 +1,7 @@
 # CAT-WIKI-2026-Milwaukee-Islamic-Dawa-Center-shooting — 미국 Milwaukee 이슬람 센터 총격
 
+> 최신 (2026-12-19 기준): 사망 2명(자원봉사 경비원 David Alston 21세, 19세 총격범)과 부상 1명(Antonio McGee 40세, 생존, 상태 미공개)이다. 경찰에 따르면 총격범은 모스크와 관련된 무장한 사람의 총에 맞아 병원에서 숨졌다. 총격범이 숨져 기소는 없고, 경찰과 FBI가 증오 범죄로 수사 중이다. Alston의 장례는 12-15에 치러졌다.
+
 - 분류: `shock` / 신뢰도: `high`
 - 재현 조건: `python3 -m sentinel detect --lookback-hours 24` (live, as_of 2026-12-15T01:09Z)
 - 분석 시점: 2026-12-15 01:12Z 경
@@ -48,3 +50,18 @@
 ## 5. 감지기에 대한 시사점
 
 - Wikipedia 항목은 나라가 없어 트래픽 확인이 자동으로 이루어지지 않는다. onset도 열람 일자의 시작이어서 실제 사건 시각(이번에는 전날 19:18Z)과 어긋난다. 나라와 시각을 사람이 정해야 하는 한계다. recalibration과 config 변경은 권고하지 않는다.
+
+## 갱신 이력
+
+### 갱신 1 (2026-12-19)
+
+7일 점검(12-19)에 다시 검색했다. wisn.com은 이 세션에서 열지 못했고(DNS 실패, network 허용 범위 밖) 사실 서술은 모두 웹 검색 발췌문에 기댄다. 원래 보고서(12-15)는 사망 2명(자원봉사 경비원 David Alston 21세, 19세 총격범)과 부상 1명을 적었고, 부상자의 신원과 상태, 총격범을 쏜 사람에 대한 보도 차이를 미확인으로 남겼다. 사상자 수는 바뀌지 않았다. 원래 보고서의 사실 가운데 출처와 어긋나는 것은 찾지 못했다.
+
+- **부상자.** 수사관들은 총격범이 40세 Antonio McGee를 쏘았고 McGee는 살아남았다고 밝혔다([WISN, "Milwaukee mosque attack investigation: Focus turns to shooter's planning, possible help"](https://www.wisn.com/article/milwaukee-mosque-attack-investigation-focus-turns-to-shooters-planning-possible-help/74725324), 게시 일자 미확인). CBS는 McGee를 모스크의 오랜 신도로 적었고, 부상자가 상태 미상으로 병원에 옮겨졌다고 보도했다([CBS News, "Milwaukee Islamic center mourns, comes together after fatal targeted shooting"](https://www.cbsnews.com/news/milwaukee-islamic-center-mourns-comes-together-fatal-targeted-shooting/), 게시 일자 미확인). McGee가 당시 근무 중이던 다른 자원봉사 경비원이었다는 보도도 있으나 한 출처뿐이다. 이후 상태를 공개한 발표는 찾지 못했다.
+- **총격이 끝난 경위(경찰 발표).** 경찰서장은 총격범이 건물에 들어가려다 1명을 숨지게 하고 1명을 다치게 한 뒤, 모스크와 관련된 무장한 사람의 총에 맞았다고 말했다. 경찰은 이 사람이 경찰관이 아니라고 했고, 그의 안전을 위해 이름을 공개하지 않았다. 총격범은 병원으로 옮겨져 사망 판정을 받았다. ([CBS News, "Deadly shooting at Milwaukee Islamic center was 'targeted attack on Muslim community'"](https://www.cbsnews.com/news/milwaukee-shooting-islamic-dawa-center-police/), [NBC News, "What we know about the deadly Milwaukee Islamic Da'wa Center shooting"](https://www.nbcnews.com/news/us-news/know-deadly-milwaukee-islamic-dawa-center-shooting-rcna614164), 둘 다 게시 일자 미확인, 12-11~12 보도로 보임) 원래 보고서 4절이 적은 "경비원"과 "armed bystander" 보도 차이는 경찰 발표가 "모스크와 관련된 무장한 사람"으로만 밝혀 여전히 좁혀지지 않았다.
+- **총격범 신원.** Milwaukee 경찰은 총격범을 Wisconsin주 Edgerton의 Kaiden Fitterer(19)로 밝혔다([WISN, "What we know about Kaiden Fitterer, suspect in Milwaukee mosque shooting"](https://www.wisn.com/article/what-we-know-about-kaiden-fitterer-suspect-in-mke-mosque-shooting/74699262), 게시 일자 미확인).
+- **기소와 수사.** 총격범이 숨져 기소된 사람은 없다. Milwaukee 경찰과 FBI가 증오 범죄로 수사하고 있으며, 총격범의 범행 준비와 도움을 받았는지, 온라인 활동을 살피고 있다. 현장 감식은 끝났다. ([WISN, "Security concerns remain one week after deadly Milwaukee Mosque shooting"](https://www.wisn.com/article/milwaukee-mosque-shooting-security-fitterer/74745132), 12-18경, 게시 일자 미확인) 법 집행 관계자 2명은 MS NOW에 총격범 이름으로 온라인에 올라온 반무슬림·반유대 글을 검토 중이며 진위를 확인하고 있다고 말했다([MS NOW](https://www.ms.now/news/police-respond-milwaukee-islamic-center-shooting), 게시 일자 미확인). 무장한 사람이 총격범을 쏜 행위에 대한 검찰(district attorney)의 판단은 찾지 못했다. 공식 조사 결과는 아직 발표되지 않았다. 이 보고서는 동기에 대해 출처가 말한 것 이상을 적지 않는다.
+- **장례와 추모.** Alston("Dawud")의 장례가 2026-12-15(화) Islamic Society of Milwaukee에서 치러졌다. 참석자는 보도에 따라 수백 명에서 수천 명이다. ([Spectrum News 1, 2026-12-15](https://spectrumnews1.com/wi/milwaukee/news/2026/12/15/david-alston-funeral-milwaukee-islamic-society), [US News/AP, 2026-12-15](https://www.usnews.com/news/best-states/wisconsin/articles/2026-12-15/hundreds-pray-at-the-funeral-for-the-man-killed-in-milwaukee-mosque-shooting), [ABC7 Chicago](https://abc7chicago.com/post/prayer-service-expected-tuesday-security-guard-david-alston-killed-milwaukee-wisconsin-mosque-attack/20166131/), 게시 일자 미확인) 센터에 딸린 무슬림 학교가 다시 문을 열었다는 보도가 있다(WISN 실시간 업데이트 제목, 일자 미확인).
+- **Wikipedia 제목.** 영어판 문서는 "2026 Milwaukee mosque shooting"으로도 검색된다(같은 사건의 다른 id `CAT-WIKI-2026-Milwaukee-mosque-shooting`, 이미 `duplicate`로 닫힘).
+- **분류.** `shock`를 유지한다.
+- **최종 여부.** 사상자 수는 원래 보고서 이후 바뀌지 않았지만, 부상자 상태와 수사 결과(증오 범죄 수사, 검찰 판단)가 아직 나오지 않았다. 이번 점검에서 새 사실을 적었으므로 "일주일 변화 없음"에도 해당하지 않는다. 추적을 이어간다.
