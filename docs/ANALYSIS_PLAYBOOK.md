@@ -216,7 +216,10 @@ first analysis takes what was published by then. Events of the classes `disaster
 their onset. `detect` lists those that are due under `revisits`. For each:
 
 1. Read the entry's report (`report` in the revisit) and note the figures and cause it states,
-   with their dates.
+   with their dates. If it is a catalogue event whose report left the traffic check pending
+   (`too-early`), find the same id under `known` in `/tmp/detect.json`: its `traffic` now covers
+   the full 12 hours after the event. Its result (`response`, `none`, `dark`) is part of this
+   check, and a revision when it adds something the report did not have.
 2. Search the web for what has been published since: deaths, injured, missing, displaced, damage,
    the official cause or the state of the investigation, and whether the authorities call the
    figures final. Use only sources that name place and event, and note each source's date.
