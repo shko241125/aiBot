@@ -1,6 +1,6 @@
 # CAT-USGS-us7000u7bn — 튀르키예 동부 Van주 Muradiye 인근 M5.8 지진
 
-> 최신 (2026-12-21 기준): 사망 0명, 부상 5명(Uluşar, 12-20 보도), Uluşar에서 36개 독립 구획 손상(중파 4·경파 32, 환경도시부 장관 Murat Kurum, 12-20 보도)·축사 붕괴, AFAD 여진 205회(최대 M3.6, 12-20 보도), 피해 조사 진행 중이며, TR 트래픽은 발생 후 12시간 동안 평상 범위 안이었다(`none`).
+> 최신 (2026-12-23 기준): 사망 0명, 부상 5명(2~3명 치료 중으로 엇갈림, AFAD 발표 보도), 12-21 15:40 TRT 규모 5.4(AFAD Mw, USGS mb 5.3) 두 번째 지진 이후 Muradiye에서 독립 구획 7곳 붕괴·103곳 중파(환경도시부 장관 Murat Kurum, 12-21 보도), AFAD 집계 피해 주민 558명 거처 제공·컨테이너 설치 중, Muradiye 학교 12-25까지 휴교(군청, 12-21~22 보도), 피해 조사 진행 중이며, TR 트래픽은 본진 후 12시간 동안 평상 범위 안이었다(`none`).
 
 - 분류: `disaster` / 신뢰도: `high`
 - 재현 조건: `python3 -m sentinel detect` (live, 기본 36시간 lookback, 최초 감지 as_of 2026-12-20T01:06Z, 재확인 as_of 2026-12-20T01:11Z)
@@ -89,3 +89,33 @@ USGS 자료(event detail GeoJSON, PAGER losspager 버전 1797723680605, ShakeMap
 - 그 밖에 발생 시각(00:36 TRT/21:36Z), AFAD 규모 5.7·깊이 10.16 km, USGS Mww 5.8, 진앙 Muradiye에서 오류를 찾지 못했다.
 
 **남은 미확인**: 최종 피해 집계(조사 진행 중), 부상자 퇴원·중상 여부, Korsot·Topuz 붕괴 주장, 이재민·천막 수, 이란 측 영향.
+
+### 갱신 2 (2026-12-23)
+
+3일 차 재확인(detect as_of 2026-12-23T01:06Z, `QUIET`). 튀르키예 언론 원문(nefes.com.tr, 24saatgazetesi.com, diken.com.tr, ahaber.com.tr, dunya.com, aa.com.tr)은 이 세션 network 허용 범위 밖이라 열지 못했다(DNS 실패). 아래 수치는 USGS를 빼면 모두 검색 발췌문 기준이며, 출처는 모두 Van주 Muradiye 지진(2026-12-20 00:36 TRT 규모 5.7, 2026-12-21 15:40 TRT 규모 5.4)을 다룬 기사다. 날짜는 URL·검색 결과에 나온 기사 일자이고, 개별 게시 시각은 확인하지 못했다.
+
+**새 사건: 12-21 규모 5.4 두 번째 지진**
+
+- USGS: `us7000u7lg`, mb 5.3, 2026-12-21T12:40:37Z(15:40 TRT), 38.866N 43.6766E, 깊이 10 km, "32 km ESE of Erciş, Turkey", status reviewed, PAGER 없음(2026-12-23 01:2xZ 조회). 본진에서 남서쪽 약 6 km(좌표 근사 계산). USGS 목록의 반경 100 km, 2026-12-19~12-23 지진은 본진과 이 지진 둘뿐이다.
+- AFAD: 12-21 15:40:36 TRT, Muradiye, Mw 5.4, 깊이 13.73 km. Van·Ağrı·Iğdır·Hakkâri·Bitlis에서 체감. 같은 날 18:10 Ml 3.9 지진도 기록([AA "Van'da 5,4 büyüklüğünde deprem", 2026-12-21](https://www.aa.com.tr/tr/gundem/vanda-5-4-buyuklugunde-deprem/4166037), [adalet.tv AFAD 5.4](https://adalet.tv/haber/afad-deprem-dairesi-vanin-muradiye-ilcesinde-54-buyuklugunde-deprem-64691), [adalet.tv 3.9](https://adalet.tv/haber/afad-vanin-muradiye-ilcesinde-39-buyuklugunde-deprem-meydana-geldi-64704), [A Haber, 2026-12-21](https://www.ahaber.com.tr/gundem/2026/12/21/van-ve-cevre-illerde-hissedilen-deprem)). 한 매체(turkiyeajansi)는 시각을 15:10:35로 적었으나 USGS 12:40:37Z와 맞지 않아 오기로 본다.
+- 내무장관 Mustafa Çiftçi: 두 번째 지진 뒤 112 신고 166건, 모두 처리했고 수색·구조가 필요한 상황은 없으며 사망 없음(검색 요약, 2026-12-21 보도). 이 지진의 새 부상자 수는 찾지 못했다.
+- 이 지진은 ledger와 detect16의 `known`에 별도 id로 없다(USGS PAGER·sig 조건 미달로 보임, 추론). 이 보고서의 후속 사건으로 함께 다룬다.
+
+**바뀐 수치**
+
+- 건물 피해: Uluşar 독립 구획 36곳 손상(중파 4·경파 32, 12-20) → 두 지진 뒤 Muradiye에서 독립 구획 **7곳 붕괴**(그중 흙벽돌 마을 주택 2), **103곳 중파**(그중 흙벽돌 주택 24), 피해 조사 계속(환경도시부 장관 Murat Kurum; [ensonhaber "103 bağımsız bölümün ağır hasarlı olduğunu tespit ettik"](https://www.ensonhaber.com/murat-kurum-103-bagimsiz-bolumun-agir-hasarli-oldugunu-tespit-ettik-h1593207), [Gazete Van](https://www.gazetevan.com/haber/van/212508/bakan-murat-kurum-acikladi-vanda-7-bagimsiz-bolum-yikildi-103u-agir-hasarli), [İşçi Haber](https://www.iscihaber.net/gundem/bakan-kurum-vandaki-depremlerin-bilancosunu-acikladi-103-bagimsiz-bolum-agir-hasarli/292459), 모두 2026-12-21 보도). 경파 수는 이 발표 요약에 없다. 별도로 AFAD 발표를 전한 Van Haber는 "주택 46채 중파, 축사 25곳 안팎 중파, 70개 팀 조사, 며칠 안에 완료 목표, 가축 23마리 폐사"라고 했다([vanhaber.tr "AFAD, Muradiye'deki son durumu ve deprem bilançosunu açıkladı"](https://www.vanhaber.tr/afad-muradiyedeki-son-durumu-ve-deprem-bilancosunu-acikladi), 날짜 미확인). **피해 조사(hasar tespit) 완료 발표는 찾지 못했다.**
+- 부상: 5명 유지(사망 0). 12-20 보건장관 Kemal Memişoğlu가 2명 퇴원이라고 했고([Milli Gazete, 2026-12-20](https://www.milligazete.com.tr/van-muradiye-depreminde-hangi-evler-hasar-gordu-ulusar-ve-zincirlide-son-durum-yarali-sayisi-kac)), AFAD 발표는 "5명 중 3명 치료 계속"([DHA "5 kişi yaralandı, 248 artçı"](https://www.dha.com.tr/gundem/afad-vandaki-depremde-5-kisi-yaralandi-248-artci-sarsinti-kaydedildi-3004246), 2026-12-20 추정), Van Haber 인용 AFAD 발표는 "2명 병원 치료 중"(날짜 미확인)이다. 12-23 현재 입원자 수는 확정하지 못했다. 갱신 1의 "1명 중상" 요약은 여전히 출처 미확인.
+- 여진: 205회(최대 M3.6) → AFAD 234회, 이어 248회(본진 뒤, 신고 310→343건, 인력 813명·차량 192대; [haberler.com "234 artçı ... 310 ihbar"](https://www.haberler.com/yerel/afad-van-muradiye-de-234-artci-kaydettigini-310-20546184-haberi/), [DHA](https://www.dha.com.tr/gundem/afad-vandaki-depremde-5-kisi-yaralandi-248-artci-sarsinti-kaydedildi-3004246), 2026-12-20 보도). **최대 여진은 이제 12-21 규모 5.4(AFAD)/mb 5.3(USGS)이다.** 12-21 지진 이후의 AFAD 누적 여진 수는 찾지 못했다.
+- 대피: 갱신 1의 "사람용 천막·이재민 수 발표 없음" → AFAD가 피해 주민 **558명**에게 거처를 제공했고, 생활 컨테이너 24동을 1차로 보내고 천막 52동·담요 1,150장을 배포했다([Bursa Hayat "AFAD'dan Van Muradiye depremi sonrası son durum"](https://www.bursahayat.com.tr/gundem/afad-dan-van-muradiye-depremi-sonrasi-son-durum-aciklamasi-784871), 날짜 미확인, 두 번째 지진 이전 발표로 보임). 12-22 보도로는 AFAD 컨테이너를 지정 구역에 설치하고 전기(VEDAŞ)·상수(VASKİ)를 연결 중이며, Uluşar·Zincirli에 천막 축사, 보건 천막, 급식이 운영되고, 일부 주민은 차 안이나 체육관에서 밤을 보냈다([yuksekovahaber](https://www.yuksekovahaber.com.tr/haber/muradiyede-deprem-sonrasi-seferberlik-konteynerler-kuruluyor-cadir-ahir-ve-319013.htm), [saraymedya](https://www.saraymedya.com/haber/muradiye-de-depremzedeler-icin-konteyner-ve-cadir-ahir_337111/), 2026-12-22). 일부는 Erciş·Van의 공공 게스트하우스·호텔에 수용되었다(Van Haber, 날짜 미확인). 컨테이너·천막에 있는 사람 수는 발표를 찾지 못했다.
+- 휴교: Muradiye 12-21~22(엇갈림) → 군청(kaymakamlık)이 군 전체 학교 휴교를 **12-25(금)까지** 연장, Erciş는 12-22 하루 휴교([Cumhuriyet "Muradiye'de okullar hafta sonuna kadar tatil edildi"](https://www.cumhuriyet.com.tr/turkiye/pes-pese-depremlerin-ardindan-muradiye-de-okullar-hafta-sonuna-kadar-tatil-edildi-2566953), [Takvim, 2026-12-21](https://www.takvim.com.tr/guncel/2026/12/21/vanin-muradiye-ilcesinde-deprem-tatili-uzatildi-okullar-25-aralik-cuma-gunu-de-kapali), [TGRT](https://tgrthaber.com/gundem/vanda-egitime-deprem-arasi-muradiyede-hafta-boyunca-okullar-tatil-3378427)). 12-20 첫 휴교 결정은 Muradiye 군청 발표로 확인되어 갱신 1의 엇갈림은 해소되었다([timeturk](https://www.timeturk.com/van-muradiyede-okullar-21-22-aralikta-tatil-edildi), 2026-12-20).
+- 야당(DEM Parti) 주장과 공식 발표: DEM Parti는 첫 현장 확인으로 Göktepe 동네 약 3가구 붕괴·5명 부상을 주장했고([bolgegazetesivan](https://www.bolgegazetesivan.com/dem-partiden-deprem-sonrasi-ilk-aciklama-3-ev-yikildi-5-yarali-var)), bianet은 지역 소식통을 인용해 7개 구역 붕괴, Zincirli 주택 11채 중 3채·축사 5동 붕괴를 보도했다([bianet, 2026-12-20](https://bianet.org/haber/vanin-muradiye-ilcesinde-5-7-buyuklugunde-deprem-326481)). 이후 DEM Parti는 투명한 피해 조사를 요구했고([habererk](https://www.habererk.com/haber/dem-parti-den-van-depreminde-seffaf-hasar-tespiti-cagrisi_367569/)), DEM Parti Van 의원 Zülküf Uçar는 대피 문제가 사흘 뒤에도 해결되지 않았다고 비판했다([Van Ekspres](https://www.vanekspres.com.tr/dem-partiden-muradiye-tepkisi-halk-neden-sokakta), 날짜 미확인). 정부 쪽은 이 주장을 개별적으로 확인하거나 부인한 발표를 찾지 못했다. 다만 Kurum 장관의 "7곳 붕괴"(12-21)는 두 번째 지진 이후 수치이고 마을별 내역이 없어, 야당의 마을별 붕괴 주장과 대응시킬 수 없다(미확인).
+- 이란: 페르시아어·영어 검색에서 이 두 지진의 이란 측 체감·피해 보도를 여전히 찾지 못했다. 공식 체감 지역 발표는 튀르키예 5개 주뿐이다.
+- USGS 본진: DYFI 14건 → 15건, PAGER yellow 유지(losspager 갱신 2026-12-20T21:41Z), sig 653 → 661(2026-12-23 조회).
+
+**원 보고서 사실의 정정**
+
+- 갱신 1의 "Kandilli는 규모를 5.8로 발표했다는 보도"는 틀렸다. Kandilli 관측소 목록은 00:36:20, Kösk Köyü–Muradiye(Van), **규모 5.6**, 깊이 5 km, 38.9155N 43.7252E다([Diken "AFAD'a göre 5,7 Kandilli'ye göre 5,6"](https://www.diken.com.tr/vanda-deprem-afada-gore-57-kandilliye-gore-56-buyuklugunde/), 2026-12-20). 이로써 원 보고서 4절의 "Kandilli 깊이 약 5 km"는 확인되었고, "진앙 진도 VII"는 여전히 미확인이다.
+- 원 보고서 4절의 VolcanoDiscovery "M5.3 near Erciş"는 원 분석 시점(12-20 01:30Z)에 나온 것이라 12-21 지진일 수 없다. 본진의 다른 기관 추정치일 가능성이 높으나(추론) 확인하지 못했다.
+- 그 밖에 발생 시각(00:36 TRT/21:36Z), AFAD 규모 5.7·깊이 10.16 km, USGS Mww 5.8, 진앙 Muradiye, Uluşar 수치에서 오류를 찾지 못했다.
+
+**남은 미확인**: 피해 조사 최종 집계(경파 수 포함), 12-23 현재 입원자 수, 12-21 지진 부상자, 12-21 이후 누적 여진 수, 컨테이너·천막 거주 인원, DEM Parti 마을별 붕괴 주장의 공식 확인, 이란 측 영향.
