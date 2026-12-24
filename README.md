@@ -18,6 +18,7 @@ IODA API ──▶ sensor (python3 -m sentinel detect)
 - **2026년 결과**: 49건(major 15건) — 달력·종교 25, 사회 이벤트 15, 인프라 장애 3, 돌발 사건 1, 재난 1, 미확인 4. 목록은 [reports/2026-societal-events.md](reports/2026-societal-events.md).
 - **카탈로그 발견 경로**: 트래픽이 움직이지 않아도 USGS(경보 yellow 이상 지진, 이름 붙은 폭발), GDACS 적색 경보, Wikipedia 최다 열람 문서에 오른 사건을 찾아 보고하고, 해당 나라의 트래픽 반응을 따로 잰다. 근거는 docs/BEHAVIOUR.md 10절.
 - **후속 갱신**: 재난·돌발 사건·기상·인프라 장애 이벤트는 사건 1·3·7일 뒤 사상자·피해·원인을 다시 확인해 보고서, Page, 웹 화면에 갱신을 덧붙인다. 근거는 docs/BEHAVIOUR.md 11절.
+- **고정 휴일**: 12-24, 12-25, 12-31, 01-01의 휴일 패턴은 웹 화면 이력에만 남기고 분석하지 않는다. 패턴이 다른 나라가 섞이면 분석한다. 근거는 docs/BEHAVIOUR.md 13절.
 - **알려진 한계**: 지진·태풍·홍수는 국가 단위 자료에서 거의 보이지 않는다(M6.5 이상 지진 23건 중 뚜렷한 반응은 베네수엘라 1개 사건).
 - **분석 절차**: [docs/ANALYSIS_PLAYBOOK.md](docs/ANALYSIS_PLAYBOOK.md).
 - **장애 감지(이전 목적)**: 연결성 4개 신호와 지역 계층은 그대로 남아 있고 `--layer connectivity`로 실행한다. 근거는 [docs/METHODOLOGY.md](docs/METHODOLOGY.md), [docs/HYBRID_THRESHOLD.md](docs/HYBRID_THRESHOLD.md). sensor는 더 이상 이 계층으로 발화하지 않는다.
@@ -29,7 +30,7 @@ Python 3 표준 라이브러리만 사용한다. `api.ioda.inetintel.cc.gatech.e
 ```
 python3 -m sentinel detect                          # 현재 상태 평가 (약 3분). 마지막 줄: SENTINEL_STATUS=QUIET|FIRE|DEGRADED ...
 python3 -m sentinel detect --as-of 2026-07-19T23:30 # 과거 시점 기준으로 재현 (월드컵 결승)
-python3 -m unittest discover -s tests               # 테스트 (52개)
+python3 -m unittest discover -s tests               # 테스트 (89개)
 
 python3 -m sentinel fetch --cache .cache --days 400 # 재보정: 4개 제품의 이력 내려받기
 python3 -m sentinel calibrate --cache .cache        #   config/behaviour.json 갱신 (--notable-per-year, --major-per-year 로 예산 조정)
@@ -45,6 +46,7 @@ python3 -m sentinel detect --layer connectivity     # 장애 감지 계층 (fetc
 | `sentinel/ioda.py` | IODA API client (30분 격자, Google 제품 선택) |
 | `sentinel/behaviour.py` | 행동 계층: 현지 시각 기대값, 자기 꼬리, 증거 그룹, hold·격리·반복 억제 |
 | `sentinel/followup.py` | 후속 갱신 일정(사건 1·3·7일 뒤)과 ledger의 갱신 기록 |
+| `sentinel/holiday.py` | 고정 휴일 판정: 이력에만 남길지, 다른 패턴이 섞여 분석할지 |
 | `sentinel/catalog.py` | 카탈로그 발견 경로: USGS·GDACS·Wikipedia 읽기, 사건 뒤 트래픽 반응의 조건부 검정 |
 | `data/country_names.json` | 나라 이름 → ISO 코드 (카탈로그의 지명 해석용) |
 | `sentinel/watch.py` | 행동 계층의 감지 실행, 이벤트 묘사, 임계값 보정, ledger 대조 |

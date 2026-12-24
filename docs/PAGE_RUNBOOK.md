@@ -122,7 +122,8 @@ For every ledger entry printed in section 1, `get` its document:
   and `confidence` (the Korean words of section 2), `cause` (one line), and `conclusion` (one
   Korean sentence: the result of the analysis; it starts with `[연습] ` when the report is a drill);
 - present without a `conclusion` → `update` it with `conclusion` only, passing the `version` you
-  just read as `if_version`;
+  just read as `if_version`. If it has `auto` = `holiday` (the sensor logged it before it was
+  analysed), update `tier`, `size`, `countries`, `cls`, `confidence` and `cause` from the report too;
 - present with a `conclusion` → leave it.
 
 Then, for an entry with revisions, compare the document's `revisions` field (absent = none) with

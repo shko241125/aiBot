@@ -3,7 +3,7 @@
 import math
 import time
 
-from . import behaviour, catalog, followup
+from . import behaviour, catalog, followup, holiday
 from .ioda import BIN, fetch_signal, load_cached
 from .model import DAY, find_events, merge_incidents, to_matrix
 from .regional import load_population
@@ -67,8 +67,13 @@ def local_clock(res, code, t):
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
-def describe(res, inc, thresholds, top=10):
-    """What the incident looked like: which countries, at what local time, in which products."""
+def local_date(res, code, t):
+    return time.strftime("%Y-%m-%d", time.gmtime(res["start"] + (t + res["off"][code][t]) * BIN))
+
+
+def describe(res, inc, thresholds, top=holiday.SHOWN):
+    """What the incident looked like: which countries, at what local time, in which products.
+    `top=None` lists every country involved."""
     a, b = inc["onset"], inc["end"]
     best = {}
     for c in res["codes"]:
@@ -88,6 +93,7 @@ def describe(res, inc, thresholds, top=10):
                 "country": c,
                 "level": round(res["novel"][c][t], 2),
                 "peak_bin": iso(res["start"] + t * BIN),
+                "local_date": local_date(res, c, t),
                 "local_time": local_clock(res, c, t),
                 "direction": "up" if up == len(signs) else "down" if up == 0 else "mixed",
                 "change_pct": fp,
@@ -152,15 +158,26 @@ def detect(config, as_of=None, cache_dir=None, lookback_hours=12, ledger=None):
     live_groups = sum(1 for g in behaviour.GROUPS if any(not products[p]["stale"] for p in g if p in products))
     first = max(0, n - lookback_hours * 2)
     ledger = ledger or []
-    result = {"as_of": iso(now), "layer": "behaviour", "status": "DEGRADED", "fire": [], "known": [], "revisits": [], "products": products}
+    result = {"as_of": iso(now), "layer": "behaviour", "status": "DEGRADED", "fire": [], "holidays": [], "known": [], "revisits": [], "products": products}
     cut = min(newest) if live_groups >= 2 else 0  # the newest bin may still be filling: settled bins only
-    fire, known = [], []
+    fire, known, holidays = [], [], []
     if live_groups >= 2:
         for inc in find(res, config["thresholds"], config["persist"], config["merge_bins"], last=cut):
             if inc["end"] < first:
                 continue
-            item = dict(describe(res, inc, config["thresholds"]), kind="traffic")
-            (known if _is_known(item, ledger) else fire).append(item)
+            item = dict(describe(res, inc, config["thresholds"], top=None), kind="traffic")
+            th = config["thresholds"]
+            need = th["breadth"].get("notable_countries", 1)
+            verdict = holiday.judge(item["countries"], config.get("holidays", {}), need, th["country"]["notable"])
+            item["countries"] = item["countries"][: holiday.SHOWN]
+            if verdict:
+                item["holiday"] = verdict
+            if _is_known(item, ledger):
+                known.append(item)
+            elif verdict and verdict["log_only"]:
+                holidays.append(item)  # stays out of the ledger: a later look may still find something odd in it
+            else:
+                fire.append(item)
         tail = slice(max(0, cut - 12), cut)
         result.update(
             thresholds=config["thresholds"],
@@ -192,7 +209,7 @@ def detect(config, as_of=None, cache_dir=None, lookback_hours=12, ledger=None):
     if live_groups >= 2 or fire:
         result["status"] = "FIRE" if fire else "QUIET"
     # analysed events whose figures are checked again (sentinel/followup.py)
-    result.update(fire=fire, known=known, revisits=followup.due(ledger, now))
+    result.update(fire=fire, holidays=holidays, known=known, revisits=followup.due(ledger, now))
     return result
 
 
@@ -220,8 +237,14 @@ def handoff(result):
                 countries_involved=inc["countries_involved"],
                 top_countries=[c["country"] for c in inc["countries"][:3]],
             )
+            if inc.get("holiday"):
+                item["holiday"] = inc["holiday"]
         out.append(item)
-    return {"incidents": out, "revisits": [r["id"] for r in result.get("revisits", [])]}
+    return {
+        "incidents": out,
+        "revisits": [r["id"] for r in result.get("revisits", [])],
+        "holidays": [holiday.record(inc) for inc in result.get("holidays", [])],
+    }
 
 
 def cache_span(cache_dir):

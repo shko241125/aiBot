@@ -88,6 +88,12 @@ countries by pattern and local hour, and find a cause for each group. A country 
 list but does not fit the main cause is probably a separate story (a local outage inside a
 holiday, a fan audience in another continent).
 
+An event with a `holiday` field fell on a fixed-date holiday (`sentinel/holiday.py`) and is here
+only because of the countries under `holiday.odd`; `why` says what did not fit (`gmail-down`: looks
+like a power or network failure; `search-up`: people looking for news; `maps-not-down`; `date`: the
+holiday was not on that country's local date). Spend the work on those countries. For the rest, one
+sentence naming the holiday is enough; do not look up each country's calendar again.
+
 `data_hold` names products that were left out because they were being re-based; the event then
 rests on the remaining products. `dark_countries` and `quarantined` in the detect output are
 countries that went dark (shutdown or blackout) and are not being judged; they are context.

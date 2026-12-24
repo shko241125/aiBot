@@ -54,6 +54,8 @@ def cmd_detect(args):
             with open(args.handoff, "w") as fh:
                 json.dump(watch.handoff(result), fh, separators=(",", ":"))
         line = f"SENTINEL_STATUS={result['status']} new_incidents={len(result['fire'])} revisits_due={len(result['revisits'])} as_of={result['as_of']}"
+        if result["holidays"]:  # logged without an analysis (sentinel/holiday.py)
+            line += f" holidays={len(result['holidays'])}"
         stale = [f"{name}@{p['last_bin']}" for name, p in result["products"].items() if p["stale"]]
         print(line + (" stale=" + ",".join(stale) if stale else ""))
         return

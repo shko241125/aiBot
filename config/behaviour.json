@@ -35,6 +35,16 @@
    "major": 5
   }
  },
+ "holidays": {
+  "enabled": true,
+  "dates": [
+   "12-24",
+   "12-25",
+   "12-31",
+   "01-01"
+  ],
+  "gmail_floor": -30
+ },
  "catalog": {
   "enabled": true,
   "lookback_hours": 96,

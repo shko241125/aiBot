@@ -36,8 +36,22 @@ If you do not have it, add `site=no-tool` to your reply and go on. `get` the doc
   the last line of the error, at most 120 characters), passing the `version` you read as
   `if_version`. If it does not exist, `set` it with those fields and no `last_ok`.
 
-Never write anything else in the store. A failed write does not stop the tick: add `site=failed`
+Apart from step 1c, never write anything else in the store. A failed write does not stop the tick: add `site=failed`
 to your reply and go on.
+
+## 1c. Log a holiday that needs no analysis
+
+When the status line ends with `holidays=<n>`, `/tmp/handoff.json` has a list `holidays`: events of
+a fixed-date holiday that the detector chose to log without an analysis (`sentinel/holiday.py`).
+Skip this step in a drill. For each entry, in the same data store, `get` the document whose id is
+the entry's `id` in the collection `events`:
+
+- absent: `set` it with exactly the fields of the entry, unchanged;
+- present: leave it.
+
+A holiday alone does not make the status `FIRE`: go on with section 2 by the status, as usual. Add
+`holidays logged: <ids>` to your reply, or `site=failed` if a write failed (the next tick lists
+the event again for 36 hours).
 
 ## 2. Act on the status
 
@@ -83,5 +97,5 @@ same `DRILL` line with that hand-off.
 ## Limits
 
 Do not analyse the incident yourself. Do not edit, commit or push anything; the only thing you
-write is the heartbeat document of step 1b. Do not change
+write is the heartbeat document of step 1b and the holiday entries of step 1c. Do not change
 thresholds, task prompts, settings or the environment. Nobody is watching, so do not ask questions.
