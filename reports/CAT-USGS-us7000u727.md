@@ -1,6 +1,6 @@
 # CAT-USGS-us7000u727 — 홋카이도 동쪽 해역(남쿠릴 인근) M7.1 지진
 
-> 최신 (2026-12-21 기준): 사망·부상자 보고 없음(일본 消防庁 제3보 인적·住家 피해 보고 없음, 러시아 MChS 사상자 없음), 일본 根室市 외벽 붕괴 2건·中標津町 役場 천장 패널 낙하·根室市 歯舞学園 배수 배관 손상으로 12-21~23 임시휴교, 러시아 관할 남쿠릴(일본은 영유권 주장) 공동주택 17동 마감재 손상·시코탄 공공시설 2곳 손상, JMA 규모 M7.4(Mw7.1)·깊이 52 km(잠정), USGS 기준 M4.5 이상 여진 없음(최대 mb4.4), JMA 후발지진 주의정보는 12-25 22:00 JST까지 유효, JP 트래픽 12시간 `none`.
+> 최신 (2026-12-25 기준): 사망·부상자 보고 없음(일본 消防庁 제3보 인적·住家 피해 보고 없음, 根室市 12-24 집계 피해 16건·인적·住家 피해 없음, 러시아 측 사상자 없음), 일본 根室市 외벽 붕괴(빈 점포 포함)·학교 4곳 외벽 균열·中標津町 役場 천장 패널 낙하·根室市 歯舞学園 정화조 배관 손상으로 12-21부터 휴교 후 연내 수업 종료, 러시아 관할 남쿠릴(일본은 영유권 주장) 시코탄 공동주택 17동 마감재 손상·공공시설 손상(2~3곳)·추가 건물 점검 중, JMA 규모 M7.4(Mw7.1)·깊이 52 km(잠정, 12-24 제7보 기준), JMA·USGS 모두 12-18 이후 새 여진 없음, JMA 후발지진 주의정보는 예정대로 12-25 22:00 JST 종료, JP 트래픽 12시간 `none`.
 
 - 분류: `disaster` / 신뢰도: `high`
 - 재현 조건: `python3 -m sentinel detect` (live, 기본 36시간 lookback, as_of 2026-12-18T19:08Z)
@@ -148,3 +148,33 @@ USGS 자료(event detail GeoJSON, 2026-12-18 19:13Z 조회; PAGER 버전 1797606
 - 消防庁 제4보 이후·최종 피해 집계, 홋카이도청 피해 집계(住家 일부 파손 등), 일본·러시아 쓰나미 실측값, 기상청 확정 진원 요소.
 - 검색 요약에만 나오고 출처를 특정하지 못해 채택하지 않은 내용: 根室市立図書館 장서 약 8,000권 낙하, 中標津町 役場 천장 복구는 해를 넘긴다는 보도.
 - 차단된 출처(직접 열람 불가, 검색 요약에 의존): www.fdma.go.jp, www.jma.go.jp, www.interfax.ru, e-kensin.net, kushironews.jp.
+
+### 갱신 3 (2026-12-25)
+
+7일 점검(2026-12-25 13:07Z detect 이후, 13:13Z~13:45Z 경 조사). 사상자 보고는 여전히 없다. 후발지진 주의정보가 예정대로 끝났고, 根室市의 피해 집계와 러시아 측 복구 상황이 새로 나왔다. 원문·이전 갱신에서 바로잡을 사실 오류는 찾지 못했다(아래 "시코탄 공공시설 수"는 출처 간 불일치로 남긴다).
+
+**후발지진 주의정보 (유효 → 종료)**
+- 12-19 00:15 JST 발표된 「北海道・三陸沖後発地震注意情報」의 특별한 주의 호소 기간은 **연장 없이 예정대로 2026-12-25 22:00 JST(13:00Z)에 종료**되었다. 내각부·防災庁·기상청은 평소 지진 대비를 계속하라고 당부했다. ([HTB via Yahoo!ニュース, 2026-12-25](https://news.yahoo.co.jp/articles/334d1ac69bfe16c59c9f2f1b626b1b737ea633a9), [ATV青森テレビ via Yahoo!ニュース, 2026-12-25](https://news.yahoo.co.jp/articles/50f6dd997d79ed7d91f5a5466e899ecbb22b24cd), [ミヤギテレビ via Yahoo!ニュース, 2026-12-25](https://news.yahoo.co.jp/articles/b143e13c2cdf9fe33a30e310848ba83f1d6b182f), [NHK, 2026-12-25](https://news.web.nhk/newsweb/na/nd-20261225de97814))
+
+**JMA 수치·여진**
+- 기상청은 이 지진 자료를 매일 16:00에 이어 냈다: 제3보(2026-12-20 16:00, 발진기구 남북 방향 장력축, 태평양판 내부 지진), 제4보(12-21 16:00), 12-22 16:00, 12-24 16:00(검색 요약상 제7보). 12-24 자료도 **M7.4(잠정)·깊이 52 km(잠정)**, **12-24 15:00 현재 본진 뒤 진도 1 이상 지진 없음**. 확정(최종) 진원 요소는 아직 나오지 않았다. ([気象庁 第3報 PDF, 2026-12-20](https://www.jma.go.jp/jma/press/2612/20a/kaisetsu202612201600.pdf), [気象庁 第4報, 2026-12-21](https://www.jma.go.jp/jma/press/2612/21a/202612211600.html), [気象庁 PDF, 2026-12-22](https://www.jma.go.jp/jma/press/2612/22a/kaisetsu202612221600.pdf), [気象庁 PDF, 2026-12-24](https://www.jma.go.jp/jma/press/2612/24b/kaisetsu202612241600.pdf))
+- 정부 지진조사위원회(地震調査研究推進本部) 평가: "12월 18일 21시 54분 홋카이도 동방 해역 깊이 약 50 km"에서 발생한 지진으로 평가(평가 문서 제목·첫 줄, 검색 요약으로 확인, 2026-12 발표). ([地震本部 評価 PDF](https://www.static.jishin.go.jp/resource/monthly/2026/20261218_off_hokkaido_1.pdf), [地震本部 情報 페이지](https://www.jishin.go.jp/main/oshirase/20261218_off_hokkaido.html))
+- USGS(2026-12-25 13:13Z 조회): 진앙 반경 400 km, 2026-12-18 12:00Z 이후 M2.5 이상은 본진과 2026-12-18 19:37Z mb 4.4 "66 km ENE of Shikotan"(us7000u75d) 2건뿐, **12-21 이후 새 여진 없음**. 본진 Mww 7.1·깊이 79.7 km·PAGER yellow, DYFI 44건(최대 CDI 6.7, 최종 갱신 2026-12-21 01:44Z) 그대로. ([USGS us7000u727](https://earthquake.usgs.gov/earthquakes/eventpage/us7000u727), [USGS us7000u75d](https://earthquake.usgs.gov/earthquakes/eventpage/us7000u75d))
+
+**일본 피해**
+- **根室市 집계(신규)**: 시는 2026-12-24 정례 기자간담회에서 이 지진(시내 최대 진도 5약)으로 **피해 16건**을 확인했고 **인적 피해·住家 피해는 없다**고 발표했다. 北海道新聞 기사 제목은 "빈 점포 벽 붕괴, 4개 학교 외벽 균열 등"이다. 16건의 세부 내역은 원문을 열지 못해 확인하지 못했다. ([北海道新聞, 2026-12-24 경](https://www.hokkaido-np.co.jp/article/1433019/), [釧路新聞, 2026-12-25](https://kushironews.jp/2026/12/25/729309/); 둘 다 검색 요약으로 확인)
+- 根室市 総合文化会館 홀 천장에 약 50 cm 균열(共同 배포 기사). ([東京新聞, 2026-12-19 경](https://www.tokyo-np.co.jp/article/535965))
+- **根室市 歯舞学園(12-21~23 휴교 → 연내 수업 종료)**: 지하 정화조(汚水処理施設) 배관이 빠져 지상으로 떠올라 배수할 수 없게 되었다. 복구에 시간이 걸려 12-21부터 휴교한 채 연내 수업을 끝냈고, 12-24부터 겨울방학이다(학생 120명). ([北海道新聞](https://www.hokkaido-np.co.jp/article/1430844/), [UHB via auone, 2026-12-21 경](https://article.auone.jp/921ef7a5-b747-49cf-86c9-9e415f7bdbd3); 검색 요약으로 확인)
+- 消防庁: 찾은 최신 보고는 여전히 제3보(2026-12-18 23:20 현재, 인적·住家 피해 보고 없음). 제4보 이후와 홋카이도청 전체 피해 집계는 찾지 못했다. ([消防庁 第3報 PDF, 2026-12-18](https://www.fdma.go.jp/disaster/info/items/20261218touhouokijishin3.pdf))
+
+**러시아 관할 남쿠릴(일본은 영유권 주장)**
+- 사할린주 지사 Valery Limarenko(2026-12-21): 사상자와 심각한 파괴는 없다. 시코탄 Malokurilskoye 7동·Krabozavodskoye 10동 공동주택의 회반죽·현관 마감 손상(갱신 1과 같은 수치). 주 비상위원회는 **쿠나시르·시코탄 건물 추가 점검**, 수리 서류 준비, 주 예비분 건축자재 배정을 결정했고, 학교 수리 일부는 겨울방학에 한다. 스포츠센터 "Afalina"(Malokurilskoye)는 다시 문을 열었다. 쿠릴 지구·남쿠릴 지구의 **고도 대비 태세는 유지**된다. 보일러·급수·전력망은 정상. ([RIA Novosti, 2026-12-21](https://ria.ru/20261221/kurily-2139951717.html), [m24, 2026-12-21](https://www.m24.ru/news/21122026/978142), [astv.ru, 2026-12-21](https://astv.ru/news/society/2026-12-21-na-kurilah-prodolzhaetsya-likvidaciya-posledstvij-zemletryaseniya), [Ridus, 2026-12-21](https://www.ridus.ru/na-kunashire-i-shikotane-obsleduyut-zdaniya-posle-zemletryaseniya-1020773.html))
+- 같은 시기 강한 사이클론(최대 순간풍속 41 m/s)이 섬들을 지나갔다. 이투루프섬 Burevestnik 학교 지붕 판 2장, Kurilsk 건물 지붕·외벽 손상은 보도상 바람 피해로, 지진 피해로 세지 않는다. ([sakh.online, 2026-12-21](https://sakh.online/news/18/2026-12-21/posle-zemletryaseniya-i-silnogo-tsiklona-na-kurilah-prodolzhayut-otsenivat-uscherb-535030), [Rambler/Sakhalin 주정부 인용, 2026-12-21](https://news.rambler.ru/community/57640746-gubernator-valeriy-limarenko-na-kurilah-obsleduyut-povrezhdennye-zemletryaseniem-i-tsiklonom-zdaniya/))
+- 출처 간 불일치: incidentia.ru(2026-12-22) 제목은 "시코탄 17동과 **사회시설 3곳** 손상"이다. 갱신 1은 TASS·MK(12-19)를 따라 큰 손상을 입은 공공시설 2곳(Afalina 분원, Malokurilskoye 문화회관)을 적었다. 세 번째 시설 이름은 찾지 못해 2→3으로 고치지 않고 "2~3곳"으로 둔다. ([incidentia, 2026-12-22](https://incidentia.ru/news/na-shikotane-posle-zemletryaseniya-povrezhdeny-17-2026-12-22))
+
+**쓰나미**
+- 일본 연안 실측값, 러시아 측 실측 파고 모두 여전히 찾지 못했다(기상청 자료 검색 결과에도 관측값 없음, 러시아 보도는 예측치 1.6 m만).
+
+**여전히 미확인**
+- 消防庁 제4보 이후·최종 피해 집계, 홋카이도청 집계, 根室市 16건 내역, 일본·러시아 쓰나미 실측값, 기상청 확정 진원 요소, 시코탄 손상 공공시설 수(2 vs 3).
+- 차단된 출처(직접 열람 불가, 검색 요약에 의존): ria.ru, www.m24.ru, www.hokkaido-np.co.jp, kushironews.jp, news.yahoo.co.jp. www.jma.go.jp·www.fdma.go.jp도 이전 점검과 같이 검색 요약으로만 확인.
