@@ -1,6 +1,6 @@
 # CAT-WIKI-2026-Milwaukee-Islamic-Dawa-Center-shooting — 미국 Milwaukee 이슬람 센터 총격
 
-> 최신 (2026-12-19 기준): 사망 2명(자원봉사 경비원 David Alston 21세, 19세 총격범)과 부상 1명(Antonio McGee 40세, 생존, 상태 미공개)이다. 경찰에 따르면 총격범은 모스크와 관련된 무장한 사람의 총에 맞아 병원에서 숨졌다. 총격범이 숨져 기소는 없고, 경찰과 FBI가 증오 범죄로 수사 중이다. Alston의 장례는 12-15에 치러졌다.
+> 최신 (2026-12-26 기준): 사망 2명(자원봉사 경비원 David Alston 21세, 19세 총격범)과 부상 1명(Antonio McGee 40세, 팔에 총상, 병원 치료 후 생존·회복 중, 12-13 Washington Post 보도)이다. 경찰에 따르면 총격범은 모스크와 관련된 무장한 사람의 총에 맞아 병원에서 숨졌다. 총격범이 숨져 기소는 없고, 경찰과 FBI의 증오 범죄 수사는 진행 중이며 12-19 이후 공식 수사 결과나 검찰 판단은 발표되지 않았다.
 
 - 분류: `shock` / 신뢰도: `high`
 - 재현 조건: `python3 -m sentinel detect --lookback-hours 24` (live, as_of 2026-12-15T01:09Z)
@@ -65,3 +65,13 @@
 - **Wikipedia 제목.** 영어판 문서는 "2026 Milwaukee mosque shooting"으로도 검색된다(같은 사건의 다른 id `CAT-WIKI-2026-Milwaukee-mosque-shooting`, 이미 `duplicate`로 닫힘).
 - **분류.** `shock`를 유지한다.
 - **최종 여부.** 사상자 수는 원래 보고서 이후 바뀌지 않았지만, 부상자 상태와 수사 결과(증오 범죄 수사, 검찰 판단)가 아직 나오지 않았다. 이번 점검에서 새 사실을 적었으므로 "일주일 변화 없음"에도 해당하지 않는다. 추적을 이어간다.
+
+### 갱신 2 (2026-12-26)
+
+14일 점검(12-26)에 다시 검색했다. 원문은 열지 않았고(이 세션의 network 허용 범위 밖) 사실 서술은 모두 웹 검색 발췌문에 기댄다. 갱신 1(12-19)은 사망 2명·부상 1명, 부상자 Antonio McGee(40) 생존·상태 미공개, 경찰·FBI 증오 범죄 수사 중으로 적었다. 사상자 수는 바뀌지 않았다.
+
+- **부상자 상태(갱신 1의 "상태 미공개"를 고친다).** McGee는 팔에 총을 맞았고 지역 병원에서 약 6시간 치료를 받았다. 보도는 그가 회복 중이며, 오른손잡이여서 일상생활이 어렵고 신경 손상 여부를 보러 손 전문의를 만날 예정이라고 적었다. 출혈이 이어져 다음 날 다시 병원에 갔다는 보도도 있다. ([Washington Post, 2026-12-13, "Milwaukee Islamic center shooting survivor felt 'excruciating pain' after being shot"](https://www.washingtonpost.com/nation/2026/12/13/milwaukee-islamic-center-shooting-survivor-felt-excruciating-pain-after-being-shot/), [Madison.com, "Survivor of Milwaukee mosque shooting describes what happened"](https://madison.com/news/state-regional/wisconsin/article_320d2e24-f764-55b7-b24f-b04fa045c823.html), [CBS 58, "'We locked eyes and he fired on me'"](https://www.cbs58.com/news/we-locked-eyes-and-he-fired-on-me-mosque-attack-survivor-shares-story-of-getting-shot-ducking-for-cover), 뒤 둘은 게시 일자 미확인) 이 보도들은 12-13 무렵의 것이다. 이후 상태를 새로 밝힌 발표는 찾지 못했다.
+- **수사.** 12-19 이후 Milwaukee 경찰이나 FBI가 새 수사 결과를 발표했다는 출처는 찾지 못했다. 경찰은 FBI 및 지역 기관과 함께 수사를 계속한다고 밝혔고, 수사는 범행 준비, 조력자 여부, 총격범을 쏜 행위가 정당방위였는지를 살핀다고 보도됐다. FBI는 현장 영상·사진 제보 창구를 열었다. 총격범에게 귀속된 글의 진위는 아직 확인 중이다. ([WISN, "Milwaukee mosque attack investigation: Focus turns to shooter's planning, possible help"](https://www.wisn.com/article/milwaukee-mosque-attack-investigation-focus-turns-to-shooters-planning-possible-help/74725324), [WISN 실시간 업데이트](https://www.wisn.com/article/milwaukee-shooting-mosque-fitterer-islamic-center-updates/74708155), 게시 일자 미확인) 기소, 공식 증오 범죄 판단, 검찰(district attorney)의 정당방위 판단, 공식 검토 보고서는 찾지 못했다. 이 보고서는 동기에 대해 출처가 말한 것 이상을 적지 않는다.
+- **총격이 끝난 경위.** 경찰 발표는 갱신 1과 같다(모스크와 관련된 무장한 사람이 총격범을 쏘았고, 총격범은 병원에서 숨졌다). NPR 기사 제목(2026-12-12)은 "suspect killed at scene"으로 적어 사망 장소가 다르게 보도된 경우가 있다([NPR, 2026-12-12](https://www.npr.org/2026/12/12/nx-s1-6076374/milwaukee-mosque-shooting-was-a-targeted-attack-suspect-killed-at-scene-police-say)). 이 보고서는 경찰 발표를 전한 보도(CBS, NBC)를 따른다.
+- **분류.** `shock`를 유지한다.
+- **최종 여부.** 이번 점검에서 부상자 상태를 고쳐 적었으므로 "일주일 변화 없음"에 해당하지 않는다. 수사 결과도 나오지 않았다. 추적을 이어간다(다음 주 점검).
