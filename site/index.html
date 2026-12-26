@@ -1,4 +1,5 @@
 <title>트래픽 이벤트 관제</title>
+<meta name="claude:search" content="A control-room page for watching how people use the Internet country by country. It shows the observation schedule and the last successful observation, an in-browser simulation where you inject events such as a final broadcast, a blackout or a data glitch and watch the detector react, and a filterable table of recorded events with their causes. Also called a traffic event console or societal event monitor.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <style>
@@ -171,7 +172,7 @@ tr:last-child td { border-bottom: 0 } td.n { white-space: nowrap; font-size: 12.
       <li>기대 대비 편차를 그 나라 자신의 상위 1% 변동폭으로 나눕니다. 1을 넘어야 증거입니다.</li>
       <li>서로 독립된 증거 그룹(Search·Maps, YouTube, Gmail) 가운데 두 개가 동시에 넘어야 그 나라가 평소와 다릅니다.</li>
       <li>한 제품이 여러 시간대의 나라에서 같은 30분에 계단처럼 뛰면 데이터 문제로 보고 그 제품을 24시간 제외합니다.</li>
-      <li>두 개 이상 제품이 기대의 40% 이하면 차단으로 보고 그 나라를 14일간 판정에서 뺍니다.</li>
+      <li>세 개 이상 제품이(보고하는 제품이 그보다 적으면 그 전부가) 기대의 40% 이하면 차단으로 보고 그 나라를 14일간 판정에서 뺍니다. 휴일 아침에는 두 제품까지 떨어지므로 차단으로 보지 않습니다.</li>
       <li>어제 같은 시각에도 달랐다면 새 이벤트가 아닙니다.</li>
     </ol>
     <p class="small">근거와 수치, 한계는 <a href="https://claude.ai/artifact/VRMdUr8gA6GpMFLJv959QL">설계 문서</a>와 <a href="https://github.com/shko241125/aiBot/blob/ccr-d78e6bf4-x8ael9/docs/BEHAVIOUR.md">방법론</a>에 있습니다. 지진과 태풍·홍수는 나라 단위 자료에서 거의 보이지 않습니다.</p>
@@ -240,6 +241,11 @@ const SENTINEL = (() => {
     return w;
   }
 
+  function isDark(values) { // three products collapsed, or every product that reports (a holiday morning takes only two)
+    const vals = Object.values(values).filter((v) => v !== null && v !== undefined);
+    const low = vals.filter((v) => v <= LN_BLACKOUT).length;
+    return low >= 3 || (low >= 2 && low === vals.length);
+  }
   function references(row, soft, hard, t) {
     const clean = [], lit = [];
     for (let k = 1; k <= REF_WEEKS; k++) {
@@ -294,7 +300,7 @@ const SENTINEL = (() => {
       for (const offs of [ups, downs]) // many countries across time zones in one half hour: a data source being re-based
         if (offs.length >= MASS_STEP && new Set(offs).size >= MIN_OFFSETS) for (let i = t; i < t + HOLD_BINS; i++) s.hold[p][i] = true;
     }
-    for (let c = 0; c < C; c++) s.faint[c].push(PRODUCTS.filter((p) => s.lq[p][c][t] !== null && s.lq[p][c][t] <= LN_BLACKOUT).length >= 2);
+    for (let c = 0; c < C; c++) { const v = {}; for (const p of PRODUCTS) v[p] = s.lq[p][c][t]; s.faint[c].push(isDark(v)); }
     if (t % LEVEL_STRIDE === 0 && t >= LEVEL_WINDOW + LEVEL_GUARD) {
       for (const p of PRODUCTS) for (let c = 0; c < C; c++) {
         const vals = [];
@@ -313,7 +319,7 @@ const SENTINEL = (() => {
         if (v === null || f === null || s.hold[p][t]) { s.dev[p][c].push(null); continue; }
         s.dev[p][c].push(v - f); here[p] = v - f; usual[p] = usualGap[p][c] - f;
       }
-      const dark = Object.values(here).filter((v) => v <= LN_BLACKOUT).length >= 2;
+      const dark = isDark(here);
       let level = 0, groups = 0, soft = dark;
       if (s.tails) {
         const tc = {}; for (const p of PRODUCTS) tc[p] = s.tails[p][c];

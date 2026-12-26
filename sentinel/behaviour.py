@@ -38,6 +38,7 @@ LEVEL_WINDOW, LEVEL_GUARD, LEVEL_STRIDE, LEVEL_NEED = DAY, 4, 4, DAY // 2
 TAIL_QUANTILE = 0.99
 KAPPA = 3.2  # sqrt(2 ln 123) = 3.1: the largest of 123 Gaussian values is rarely beyond it
 LN_BLACKOUT = math.log(0.4)  # a product at 40% of expectation or less
+DARK_RULE = "three"  # see is_dark; "two" was the rule before 2026-12-26
 STEP = math.log(1 / 0.6)  # a one-bin jump by a factor 1/0.6
 MASS_STEP, MIN_OFFSETS, HOLD_BINS = 8, 4, DAY
 QUARANTINE_BINS = 14 * DAY
@@ -110,6 +111,22 @@ def log_ratios(x, usual, recent):
         one = b if a is None else a
         return one, one
     return a, (a if abs(a) <= abs(b) else b)
+
+
+def is_dark(values):
+    """A country is dark (shutdown, blackout) when its products collapse together.
+
+    `values` maps product to log ratio for one bin (None: no data). Three products at 40% of
+    expectation or less are needed, or every product that reports when fewer do. On a holiday
+    morning two of them fall that far (Maps and Gmail, or Maps and YouTube after New Year's Eve)
+    while people still do the rest; with the earlier rule (any two) the mornings of 2026-01-01
+    and 2026-12-25 put most of Europe in a 14-day quarantine.
+    """
+    vals = [v for v in values.values() if v is not None]
+    low = sum(1 for v in vals if v <= LN_BLACKOUT)
+    if DARK_RULE == "two":
+        return low >= 2
+    return low >= 3 or (low >= 2 and low == len(vals))
 
 
 def quantile(sorted_vals, q):
@@ -194,7 +211,7 @@ def scan(X, off, codes, n, tails=None):
                 if len(offsets) >= MASS_STEP and len(set(offsets)) >= MIN_OFFSETS:
                     hold[p][t : t + HOLD_BINS] = [True] * (min(t + HOLD_BINS, n) - t)
         for c in codes:
-            faint[c][t] = sum(1 for p in names if lq[p][c][t] is not None and lq[p][c][t] <= LN_BLACKOUT) >= 2
+            faint[c][t] = is_dark({p: lq[p][c][t] for p in names})
         if t % LEVEL_STRIDE == 0 and t >= LEVEL_WINDOW + LEVEL_GUARD:
             # level of the previous 24 h, kept 2 h behind so an onset cannot hide itself
             window = range(t - LEVEL_WINDOW - LEVEL_GUARD, t - LEVEL_GUARD)
@@ -212,7 +229,7 @@ def scan(X, off, codes, n, tails=None):
                     continue
                 dev[p][c][t] = here[p] = v - f
                 usual[p] = vs_usual[p][c] - f
-            dark[c][t] = sum(1 for v in here.values() if v <= LN_BLACKOUT) >= 2
+            dark[c][t] = is_dark(here)
             soft[c][t] = dark[c][t]
             if by_country:
                 level[c][t], groups[c][t] = agreement(here, by_country[c])

@@ -59,6 +59,11 @@ const SENTINEL = (() => {
     return w;
   }
 
+  function isDark(values) { // three products collapsed, or every product that reports (a holiday morning takes only two)
+    const vals = Object.values(values).filter((v) => v !== null && v !== undefined);
+    const low = vals.filter((v) => v <= LN_BLACKOUT).length;
+    return low >= 3 || (low >= 2 && low === vals.length);
+  }
   function references(row, soft, hard, t) {
     const clean = [], lit = [];
     for (let k = 1; k <= REF_WEEKS; k++) {
@@ -113,7 +118,7 @@ const SENTINEL = (() => {
       for (const offs of [ups, downs]) // many countries across time zones in one half hour: a data source being re-based
         if (offs.length >= MASS_STEP && new Set(offs).size >= MIN_OFFSETS) for (let i = t; i < t + HOLD_BINS; i++) s.hold[p][i] = true;
     }
-    for (let c = 0; c < C; c++) s.faint[c].push(PRODUCTS.filter((p) => s.lq[p][c][t] !== null && s.lq[p][c][t] <= LN_BLACKOUT).length >= 2);
+    for (let c = 0; c < C; c++) { const v = {}; for (const p of PRODUCTS) v[p] = s.lq[p][c][t]; s.faint[c].push(isDark(v)); }
     if (t % LEVEL_STRIDE === 0 && t >= LEVEL_WINDOW + LEVEL_GUARD) {
       for (const p of PRODUCTS) for (let c = 0; c < C; c++) {
         const vals = [];
@@ -132,7 +137,7 @@ const SENTINEL = (() => {
         if (v === null || f === null || s.hold[p][t]) { s.dev[p][c].push(null); continue; }
         s.dev[p][c].push(v - f); here[p] = v - f; usual[p] = usualGap[p][c] - f;
       }
-      const dark = Object.values(here).filter((v) => v <= LN_BLACKOUT).length >= 2;
+      const dark = isDark(here);
       let level = 0, groups = 0, soft = dark;
       if (s.tails) {
         const tc = {}; for (const p of PRODUCTS) tc[p] = s.tails[p][c];

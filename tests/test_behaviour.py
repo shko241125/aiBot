@@ -154,6 +154,21 @@ class Events(unittest.TestCase):
         self.assertFalse(any(res["hold"]["search"]))
         self.assertEqual(res["breadth"][t0 + 1], 1.0)
 
+    def test_holiday_morning_is_not_dark(self):
+        """Christmas 2026 in France: YouTube -63%, Maps -67%, Search -32%, Gmail +4%."""
+        holiday = {"search": math.log(0.68), "youtube": math.log(0.37), "maps": math.log(0.33), "gmail": math.log(1.04)}
+        self.assertFalse(behaviour.is_dark(holiday))
+        self.assertTrue(behaviour.is_dark(dict(holiday, search=math.log(0.2))))
+        self.assertTrue(behaviour.is_dark({"search": math.log(0.1), "youtube": math.log(0.1), "maps": None, "gmail": None}))
+
+    def test_two_products_collapsing_on_a_holiday_do_not_quarantine_the_country(self):
+        X, off, codes, n = world()
+        t0 = n - 5 * DAY
+        scale(X, ["maps", "youtube"], "C04", range(t0, t0 + 6), 0.3)
+        res = behaviour.evaluate(X, off, codes, n)
+        self.assertFalse(any(res["dark"]["C04"][t0:n]))
+        self.assertFalse(any(res["quarantine"]["C04"][t0:n]))
+
     def test_dark_country_is_context_and_is_quarantined(self):
         X, off, codes, n = world()
         t0 = n - 5 * DAY
