@@ -49,6 +49,12 @@ the entry's `id` in the collection `events`:
 - absent: `set` it with exactly the fields of the entry, unchanged;
 - present: leave it.
 
+If you `set` at least one document, wake the page keeper so the holiday also reaches the Page's
+event history: find the task named `traffic-sentinel-page-sync` with `list_triggers`
+(`include_completed: true`) and, unless it is already armed (`enabled` true and `run_once_at` in
+the future), call `update_trigger` with its `trigger_id`, `enabled: true` and `run_once_at` two
+minutes from now, as in section 2, step 3. Nothing else.
+
 A holiday alone does not make the status `FIRE`: go on with section 2 by the status, as usual. Add
 `holidays logged: <ids>` to your reply, or `site=failed` if a write failed (the next tick lists
 the event again for 36 hours).

@@ -18,7 +18,7 @@ IODA API ──▶ sensor (python3 -m sentinel detect)
 - **2026년 결과**: 49건(major 15건) — 달력·종교 25, 사회 이벤트 15, 인프라 장애 3, 돌발 사건 1, 재난 1, 미확인 4. 목록은 [reports/2026-societal-events.md](reports/2026-societal-events.md).
 - **카탈로그 발견 경로**: 트래픽이 움직이지 않아도 USGS(경보 yellow 이상 지진, 이름 붙은 폭발), GDACS 적색 경보, Wikipedia 최다 열람 문서에 오른 사건을 찾아 보고하고, 해당 나라의 트래픽 반응을 따로 잰다. 근거는 docs/BEHAVIOUR.md 10절.
 - **후속 갱신**: 재난·돌발 사건·기상·인프라 장애 이벤트는 사건 1·3·7일 뒤 사상자·피해·원인을 다시 확인해 보고서, Page, 웹 화면에 갱신을 덧붙인다. 근거는 docs/BEHAVIOUR.md 11절.
-- **고정 휴일**: 12-24, 12-25, 12-31, 01-01의 휴일 패턴은 웹 화면 이력에만 남기고 분석하지 않는다. 패턴이 다른 나라가 섞이면 분석한다. 근거는 docs/BEHAVIOUR.md 13절.
+- **고정 휴일**: 매년 같은 날인 휴일 14개(크리스마스·새해 전후, 주현절, 정교회 성탄, 노동절, 성모승천, 중미 독립기념일, 10-12, 만성절·위령의 날, 무염시태)의 휴일 패턴은 웹 화면과 Page 이력에만 남기고 분석하지 않는다. 패턴이 다른 나라가 섞이거나 세 제품이 함께 떨어진 나라가 있으면 분석한다. 근거는 docs/BEHAVIOUR.md 13절.
 - **알려진 한계**: 지진·태풍·홍수는 국가 단위 자료에서 거의 보이지 않는다(M6.5 이상 지진 23건 중 뚜렷한 반응은 베네수엘라 1개 사건).
 - **분석 절차**: [docs/ANALYSIS_PLAYBOOK.md](docs/ANALYSIS_PLAYBOOK.md).
 - **장애 감지(이전 목적)**: 연결성 4개 신호와 지역 계층은 그대로 남아 있고 `--layer connectivity`로 실행한다. 근거는 [docs/METHODOLOGY.md](docs/METHODOLOGY.md), [docs/HYBRID_THRESHOLD.md](docs/HYBRID_THRESHOLD.md). sensor는 더 이상 이 계층으로 발화하지 않는다.

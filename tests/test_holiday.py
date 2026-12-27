@@ -87,7 +87,11 @@ PY 3.7 2026-12-25 00:00 -55 -58 -27 -51
 """)
 
 
+CHRISTMAS_NEW_YEAR = ["12-24", "12-25", "12-31", "01-01"]  # the date logic below is tested on these
+
+
 def judge(countries, **options):
+    options.setdefault("dates", CHRISTMAS_NEW_YEAR)
     return holiday.judge(countries, options, need=4, strong=2.5)
 
 
@@ -98,7 +102,7 @@ class Judgement(unittest.TestCase):
     def test_christmas_eve_evening_is_analysed_because_of_chad(self):
         verdict = judge(EVENING)
         self.assertEqual((verdict["fits"], verdict["log_only"]), (9, False))
-        self.assertEqual(verdict["odd"], [{"country": "TD", "why": "gmail-down"}])
+        self.assertEqual(verdict["odd"], [{"country": "TD", "why": "all-down"}])
         self.assertTrue(judge(EVENING[1:])["log_only"])  # without Chad it is the holiday alone
 
     def test_new_year_2026_is_only_logged(self):
@@ -148,6 +152,11 @@ class Judgement(unittest.TestCase):
         self.assertEqual(why(maps=0), "maps-not-down")
         self.assertEqual(why(maps=None), "maps-not-down")
         self.assertEqual(why(gmail=None), "gmail-missing")
+        # a weekday holiday: work mail stops, people still watch (Chile, 12 October 2026)
+        self.assertIsNone(why(search=-32, youtube=-14, maps=-60, gmail=-36))
+        # a failure takes everything (Honduras grid, 10 September 2026)
+        self.assertEqual(why(search=-46, youtube=-68, maps=-23, gmail=-38), "all-down")
+        self.assertEqual(why(search=-46, youtube=None, maps=-23, gmail=-38), "all-down")
 
     def test_weak_odd_countries_beyond_the_listed_ones_are_noted_not_analysed(self):
         weak = dict(FAILURES[2], country="ML", level=1.1)
@@ -155,6 +164,10 @@ class Judgement(unittest.TestCase):
         self.assertTrue(verdict["log_only"])
         self.assertEqual(verdict["minor"], ["ML"])
         self.assertFalse(judge(MORNING + [dict(weak, level=2.5)])["log_only"])  # an event by itself
+
+    def test_default_dates_cover_the_fixed_holidays_seen_in_2026(self):
+        for day in ("12-26", "01-06", "01-07", "05-01", "10-12", "11-02"):
+            self.assertIn(day, holiday.DEFAULTS["dates"])
 
     def test_can_be_switched_off(self):
         self.assertIsNone(judge(MORNING, enabled=False))
@@ -219,7 +232,7 @@ class EndToEnd(unittest.TestCase):
         result = self.run_detect(self.END, factors)
         self.assertEqual((result["status"], result["holidays"]), ("FIRE", []))
         (item,) = watch.handoff(result)["incidents"]
-        self.assertEqual(item["holiday"]["odd"], [{"country": "NG", "why": "gmail-down"}])
+        self.assertEqual(item["holiday"]["odd"], [{"country": "NG", "why": "all-down"}])
 
     def test_same_pattern_on_an_ordinary_day_fires(self):
         result = self.run_detect(self.END - 14 * 86400, {c: self.HOLIDAY for c in self.CODES[:6]})

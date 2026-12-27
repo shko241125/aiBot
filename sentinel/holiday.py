@@ -12,8 +12,11 @@ analysis would only find the calendar again. A traffic event is therefore only l
 One such odd country is enough to have the event analysed, so an accident on a holiday is not
 buried under it. Catalogue events and follow-ups never pass through here.
 
-What tells a power or network failure from a holiday is Gmail: people at home still use it, a
-country without power does not.
+What tells a power or network failure from a holiday is that everything falls together: Gmail
+and YouTube both down by 30% or more and Search by 20% or more. On a weekday holiday Gmail alone
+falls that far, because work mail stops while people at home still watch and search (Chile on
+12 October 2026: Gmail -36%, YouTube -14%); a country without power stops all of it (Honduras,
+10 September 2026: Search -46%, YouTube -68%, Gmail -38%).
 
 A quiet holiday also lowers the detector's own 24-hour level, so the evening after it, and the next
 morning further east, look busier than they are (EVT-20261225T2000Z). Such a rebound counts as part
@@ -25,9 +28,11 @@ import time
 
 DEFAULTS = {
     "enabled": True,
-    "dates": ["12-24", "12-25", "12-31", "01-01"],  # MM-DD, in each country's local time
-    "gmail_floor": -30,  # bounded %: at or below this it is not a holiday but a failure
+    # MM-DD, in each country's local time: dates with the same calendar date every year
+    "dates": ["12-24", "12-25", "12-26", "12-31", "01-01", "01-06", "01-07", "05-01", "08-15", "09-15", "10-12", "11-01", "11-02", "12-08"],
+    "gmail_floor": -30,  # bounded %: Gmail and YouTube at or below this, with Search down too, is a failure
 }
+SEARCH_FLOOR = -20  # bounded %: Search at or below this, with the other two, completes a failure
 SHOWN = 10  # countries listed in the detector's output
 MOVED = 10  # bounded %: smaller changes say nothing
 NIGHT = (22, 6)  # local hours in which being awake is part of the holiday
@@ -57,8 +62,9 @@ def odd(country, dates, gmail_floor, strong):
     change = country["change_pct"]
     if change["gmail"] is None:
         return "gmail-missing"  # cannot be told from a failure
-    if change["gmail"] <= gmail_floor:
-        return "gmail-down"
+    down = lambda v, floor: v is None or v <= floor  # noqa: E731  (no data: cannot be told from a failure)
+    if change["gmail"] <= gmail_floor and down(change["youtube"], gmail_floor) and down(change["search"], SEARCH_FLOOR):
+        return "all-down"
     if is_rebound(country, strong):
         return None
     if country["local_date"][5:] not in dates:

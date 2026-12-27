@@ -49,7 +49,11 @@ detector. For each printed id, search both tabs for it (a `read` of the tab body
 - it has revisions (later checks that changed its figures) → section 2b, for each revision the
   Page does not show yet.
 
-If nothing is missing in either tab, skip sections 2, 2b and 3 and go to section 4.
+Then list the holidays the sensor logged without an analysis: in the site store (section 4),
+the documents of collection `events` whose `auto` is `holiday`. They are not in the ledger. Each
+one whose id is not in 이벤트 이력 needs a table row (section 2c); it gets no analysis record.
+
+If nothing is missing in either tab, skip sections 2, 2b, 2c and 3 and go to section 4.
 
 ## 2. Add what is missing, oldest event first
 
@@ -101,6 +105,15 @@ lowest `n` first. Both edits only add text; never change or remove what is alrea
   `- **갱신 <n> (<YYYY-MM-DD of at>)**: <summary>`.
 - **이벤트 이력**: in the row whose ID cell is the id, if the 원인 cell has no paragraph starting
   with `갱신 <n> (`, add one at the end of that cell: `갱신 <n> (<MM-DD>): <summary>`.
+
+## 2c. Holidays logged without an analysis
+
+For each such document, add a row to 이벤트 이력 as in section 2, taking every cell from the
+document as it is: ID = `id`, 시작 (UTC) = `onset` with the `T` replaced by a space, 등급 = `tier`,
+크기 = `size`, 상위 국가 = `countries`, 분류 = `cls`, 원인 = `cause`, 신뢰도 = `confidence`. Add no
+analysis record: nobody analysed it, and `cause` already says so. If the same id later appears
+in the ledger (the event was analysed after all), its row is already there; sections 2b and 4
+bring in what the analysis found.
 
 ## 3. Sync line
 
