@@ -13,4 +13,4 @@
 {"claimed_at": "2026-12-24T13:12Z", "classification": "calendar", "id": "EVT-20261224T0530Z", "onset_epoch": 1798090200, "report": "reports/EVT-20261224T0530Z.md", "status": "done", "until_epoch": 1798097400, "updated_at": "2026-12-24T13:14Z"}
 {"claimed_at": "2026-12-24T19:09Z", "classification": "calendar", "id": "EVT-20261224T1200Z", "onset_epoch": 1798113600, "report": "reports/EVT-20261224T1200Z.md", "status": "done", "until_epoch": 1798131600, "updated_at": "2026-12-24T19:12Z"}
 {"claimed_at": "2026-12-26T01:14Z", "classification": "calendar", "id": "EVT-20261225T2000Z", "onset_epoch": 1798228800, "report": "reports/EVT-20261225T2000Z.md", "status": "done", "until_epoch": 1798237800, "updated_at": "2026-12-26T01:17Z"}
-{"claimed_at": "2026-12-28T07:10Z", "id": "EVT-20261227T2330Z", "onset_epoch": 1798414200, "status": "analyzing", "until_epoch": 1798423200, "updated_at": "2026-12-28T07:10Z"}
+{"claimed_at": "2026-12-28T07:10Z", "classification": "calendar", "id": "EVT-20261227T2330Z", "onset_epoch": 1798414200, "report": "reports/EVT-20261227T2330Z.md", "status": "done", "until_epoch": 1798423200, "updated_at": "2026-12-28T07:16Z"}
