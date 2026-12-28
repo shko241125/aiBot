@@ -52,7 +52,7 @@ python3 -m sentinel detect --layer connectivity     # 장애 감지 계층 (fetc
 | `data/country_names.json` | 나라 이름 → ISO 코드 (카탈로그의 지명 해석용) |
 | `sentinel/watch.py` | 행동 계층의 감지 실행, 이벤트 묘사, 임계값 보정, ledger 대조 |
 | `config/behaviour.json` | 행동 계층 임계값, 패널, 나라·제품별 꼬리 |
-| `data/utc_offsets.json` | 나라별 UTC offset과 전환 시각 (IANA tz database, `tools/utc_offsets.py`로 생성, 2029년까지) |
+| `data/utc_offsets.json` | 나라별 UTC offset과 전환 시각 (IANA tz database 2026f, `tools/utc_offsets.py`로 생성, 2029년까지). 시스템 tzdata는 늦게 갱신되므로 PyPI `tzdata` 패키지의 최신 zoneinfo로 만든다 |
 | `data/population.json` | 국가별 인구 (World Bank 2025) |
 | `sentinel/model.py`, `regional.py`, `evt.py`, `pipeline.py` | 연결성 계층 (장애 감지) |
 | `config/thresholds.json` | 연결성 계층 임계값 |
