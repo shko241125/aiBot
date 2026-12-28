@@ -51,6 +51,10 @@ MIN_PANEL = 0.8
 SURGE_QUANTILE = 0.995  # a product's own rise at night that only one bin in 200 exceeds
 SURGE_NIGHT = 6  # local hours 00:00-06:00, when the products swing most: the scale is set there
 SURGE_PRODUCTS = 3  # the third-largest rise counts: three products together, not one
+# After a day that was low for everyone (a holiday, a national blackout, a fast) the 24-hour level
+# is low, and an ordinary hour reads as a surge once that level is taken out. A rise therefore
+# counts at most this many times its size before the level correction.
+SURGE_REBOUND = 2.0
 OFFSETS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "utc_offsets.json")
 
 
@@ -239,7 +243,7 @@ def scan(X, off, codes, n, tails=None):
             if by_country:
                 level[c][t], groups[c][t] = agreement(here, by_country[c])
                 soft[c][t] = dark[c][t] or agreement(usual, by_country[c])[0] > 0
-    return {"dev": dev, "dark": dark, "soft": soft, "hold": hold, "level": level, "groups": groups, "tails": tails}
+    return {"dev": dev, "unadjusted": lq, "dark": dark, "soft": soft, "hold": hold, "level": level, "groups": groups, "tails": tails}
 
 
 def estimate_tails(res, codes):
@@ -311,21 +315,37 @@ def estimate_surge_tails(res, night):
     return out
 
 
-def surge(res, tails):
+def surge(res, tails, rebound=SURGE_REBOUND):
     """Simultaneous surge of every country in every bin, in units of its own night rise: the
     third-largest rise among the products that report (at least three must). Zero while the
     country is quarantined, and zero when the same clock time yesterday was nearly as high
-    (a Ramadan night, a nightly match: a regime, not news)."""
+    (a Ramadan night, a nightly match: a regime, not news).
+
+    The rise is the one after the level correction, but at most `rebound` times the third-largest
+    rise before it, so the day after a holiday or a blackout is not news by itself. `rebound`
+    None, or a result without the unadjusted ratios, leaves the correction alone."""
     n = len(res["breadth"])
+    pre = res.get("unadjusted") if rebound else None
+    k = SURGE_PRODUCTS - 1
     out = {}
     for c in res["codes"]:
         raw = [0.0] * n
         for t in range(n):
             if res["quarantine"][c][t]:
                 continue
-            units = [res["dev"][p][c][t] / tails[p][c] for p in res["dev"] if res["dev"][p][c][t] is not None and (tails.get(p) or {}).get(c)]
+            units, plain = [], []
+            for p in res["dev"]:
+                v, q = res["dev"][p][c][t], (tails.get(p) or {}).get(c)
+                if v is None or not q:
+                    continue
+                units.append(v / q)
+                if pre is not None:
+                    plain.append(pre[p][c][t] / q)
             if len(units) >= SURGE_PRODUCTS:
-                raw[t] = max(0.0, sorted(units, reverse=True)[SURGE_PRODUCTS - 1])
+                value = sorted(units, reverse=True)[k]
+                if plain:
+                    value = min(value, rebound * sorted(plain, reverse=True)[k])
+                raw[t] = max(0.0, value)
         nov = [0.0] * n
         for t in range(n):
             if raw[t] > 0:
