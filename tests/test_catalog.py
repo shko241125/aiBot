@@ -77,6 +77,23 @@ class Parsers(unittest.TestCase):
         cuba = catalog.parse_wikipedia({"items": [{"articles": [{"article": "Cuba", "rank": 5}]}]}, day, 100, {"items": [{"articles": []}]}, names)
         self.assertEqual([(e["kind"], e["country"]) for e in cuba], [("country in the news", "CU")])
 
+    def test_news_burst_is_a_country_taking_over_the_war_headlines(self):
+        names = catalog.load_names()
+        art = lambda title, at="20261228T080000Z": {"title": title, "seendate": at, "url": "u"}  # noqa: E731
+        ukraine = [art("Russian missile attack hits Kyiv, Ukraine")] * 60
+        cuba = [art("Trump says US launched strikes on Cuba", f"20261228T0{7 + i % 3}0000Z") for i in range(120)]
+        now = calendar.timegm((2026, 12, 28, 13, 0, 0))
+        before = {"articles": ukraine + [art("Explosion in Havana? No: drills off Cuba")] * 3}
+        (ev,) = catalog.parse_news({"articles": cuba + ukraine}, before, names, now)
+        self.assertEqual((ev["id"], ev["country"], ev["tier"], ev["kind"]), ("CAT-NEWS-CU-20261228", "CU", "major", "news burst"))
+        self.assertEqual(ev["onset_epoch"], calendar.timegm((2026, 12, 28, 7, 0, 0)))
+        self.assertEqual((ev["facts"]["headlines"], ev["facts"]["share"]), (120, 0.67))
+        # the war that is in the headlines every day is not news, however many headlines it has
+        self.assertEqual(catalog.parse_news({"articles": ukraine * 3}, {"articles": ukraine}, names, now), [])
+        # a country already taking the headlines in the window before is not new either
+        self.assertEqual(catalog.parse_news({"articles": cuba}, {"articles": cuba}, names, now), [])
+        self.assertEqual(catalog.parse_news({}, {}, names, now), [])
+
     def test_same_earthquake_from_two_catalogues_is_one_event(self):
         a = {"id": "CAT-USGS-a", "source": "usgs", "kind": "earthquake", "country": "VE", "onset_epoch": T0, "tier": "notable"}
         b = {"id": "CAT-GDACS-EQ9", "source": "gdacs", "kind": "earthquake", "country": "VE", "onset_epoch": T0 + 600, "tier": "major"}

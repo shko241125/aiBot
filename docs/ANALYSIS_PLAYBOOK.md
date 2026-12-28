@@ -110,7 +110,10 @@ An event whose `kind` is `catalog` (id starts with `CAT-`) was not found in traf
 a record of the world: the USGS catalogue (an earthquake with a PAGER alert, or a named explosion),
 a GDACS red alert, or Wikipedia's most read: an article about an event of this year, an article
 about an attack or a war that was not read the day before, or (`kind` `country in the news`) a
-country's own article that jumped into the top 15. For the last kind the cause is not named: find
+country's own article that jumped into the top 15, or (`kind` `news burst`, id `CAT-NEWS-<country>-<day>`)
+a country that took over the English headlines about air strikes, missiles, invasion, bombing or
+shelling in the last six hours (GDELT; `facts` gives the share of headlines, the share in the six
+hours before, and examples). For a country in the news the cause is not named: find
 what happened in that country that day, and close it as `not-an-event` if it was not a disaster
 or a public shock (an election result, a sports win). Otherwise the cause is already named, so the
 work is different:
