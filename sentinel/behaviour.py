@@ -52,9 +52,12 @@ SURGE_QUANTILE = 0.995  # a product's own rise at night that only one bin in 200
 SURGE_NIGHT = 6  # local hours 00:00-06:00, when the products swing most: the scale is set there
 SURGE_PRODUCTS = 3  # the third-largest rise counts: three products together, not one
 # After a day that was low for everyone (a holiday, a national blackout, a fast) the 24-hour level
-# is low, and an ordinary hour reads as a surge once that level is taken out. A rise therefore
-# counts at most this many times its size before the level correction.
-SURGE_REBOUND = 2.0
+# is low, and an ordinary hour reads as a rise once that level is taken out; after a high day an
+# ordinary hour reads as a fall. A change therefore counts at most this many times its size before
+# the level correction, in the same direction: in the surge and in the country level (and so in
+# breadth). None switches the cap off.
+REBOUND = 2.0
+SURGE_REBOUND = LEVEL_REBOUND = REBOUND
 OFFSETS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "utc_offsets.json")
 
 
@@ -155,6 +158,17 @@ def own_tail(devs):
     return max(quantile(sorted(abs(v) for v in devs), TAIL_QUANTILE), KAPPA * sigma)
 
 
+def rebound_cap(v, before, k):
+    """`v` (after the level correction) at most `k` times its size before it, in the same direction."""
+    if not k or before is None:
+        return v
+    if v > 0:
+        return min(v, k * max(before, 0.0))
+    if v < 0:
+        return max(v, k * min(before, 0.0))
+    return v
+
+
 def agreement(devs, tails_c):
     """Level of one country in one bin: the second largest evidence group, in own-tail units.
     Returns (level, number of groups that reported)."""
@@ -231,17 +245,18 @@ def scan(X, off, codes, n, tails=None):
                     vals = [row[i] for i in window if row[i] is not None and (h[i] or not (f[i] or s[i]))]
                     lf[p][c] = median(vals) if len(vals) >= LEVEL_NEED else None
         for c in codes:
-            here, usual = {}, {}
+            here, judged, usual = {}, {}, {}
             for p in names:
                 v, f = lq[p][c][t], lf[p][c]
                 if v is None or f is None or hold[p][t]:
                     continue
                 dev[p][c][t] = here[p] = v - f
+                judged[p] = rebound_cap(v - f, v, LEVEL_REBOUND)
                 usual[p] = vs_usual[p][c] - f
             dark[c][t] = is_dark(here)
             soft[c][t] = dark[c][t]
             if by_country:
-                level[c][t], groups[c][t] = agreement(here, by_country[c])
+                level[c][t], groups[c][t] = agreement(judged, by_country[c])
                 soft[c][t] = dark[c][t] or agreement(usual, by_country[c])[0] > 0
     return {"dev": dev, "unadjusted": lq, "dark": dark, "soft": soft, "hold": hold, "level": level, "groups": groups, "tails": tails}
 

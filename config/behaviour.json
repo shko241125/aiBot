@@ -31,11 +31,11 @@
  },
  "events_in_scored_period": {
   "breadth": {
-   "notable": 21,
-   "major": 5
+   "notable": 33,
+   "major": 7
   },
   "country": {
-   "notable": 22,
+   "notable": 24,
    "major": 5
   },
   "surge": {

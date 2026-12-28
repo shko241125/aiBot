@@ -88,9 +88,11 @@ first for a shock in that country at that hour (an air strike or other attack, a
 felt earthquake, a coup, a death), then for a match or a festival night. An event that is a surge
 only has `surge_only: true` and an id ending in the country code (`EVT-20261228T0900Z-CU`); it
 was kept apart from other countries' events of the same hours, so do not explain it by them.
-A surge counts at most twice the rise before the 24-hour level correction, so the day after a
-holiday or a national blackout does not make one by itself. If a surge still follows such a day,
-compare the raw traffic with the same hour of earlier weeks before you name a cause.
+Every change, in a surge or in a country's level, counts at most twice its size before the 24-hour
+level correction and in the same direction, so the day after a holiday or a national blackout
+does not make an event by itself (since 2026-12-28; EVT-20261225T2000Z came before it). If an
+event still follows such a day, compare the raw traffic with the same hour of earlier weeks
+before you name a cause.
 
 One event can hold several unrelated causes, because events are grouped by time only. Group the
 countries by pattern and local hour, and find a cause for each group. A country that is in the

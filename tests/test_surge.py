@@ -6,6 +6,7 @@ import math
 import random
 import tempfile
 import unittest
+from unittest import mock
 
 from sentinel import behaviour, watch
 from sentinel.ioda import BIN, save_cache
@@ -165,7 +166,7 @@ class EndToEnd(unittest.TestCase):
     CODES = ["BR", "DE", "FR", "IN", "JP", "MX", "NG", "US"]
     END = calendar.timegm((2026, 8, 20, 12, 0, 0))
 
-    def cache(self, tmp, factors, low=None):
+    def cache(self, tmp, factors, low=None, by=0.93):
         start = self.END - watch.HISTORY_DAYS * 86400
         n = (self.END - start) // BIN
         rng = random.Random(3)
@@ -178,7 +179,7 @@ class EndToEnd(unittest.TestCase):
                     if n - 9 <= t < n - 3:
                         v *= factors.get(c, {}).get(product, 1.0)
                     if t in (low or {}).get(c, ()):
-                        v *= 0.93  # low enough to pull the 24-hour level down, not so low that it is unusual
+                        v *= by  # enough to move the 24-hour level, not so much that the day is unusual
                     series[c][start + t * BIN] = v
             save_cache(tmp, watch.cache_name(behaviour.PRODUCTS[product]), series, start, self.END)
         return start
@@ -210,6 +211,20 @@ class EndToEnd(unittest.TestCase):
             (strike,) = watch.detect(config, self.END, tmp)["fire"]
             self.assertEqual(strike["countries"][0]["country"], "JP")
             self.assertIn("surge", [s["statistic"] for s in strike["statistics"]])
+
+    def test_the_day_after_a_low_or_a_high_day_moves_no_country_level(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = self.config(tmp)
+            start = self.END - watch.HISTORY_DAYS * 86400
+            n = (self.END - start) // BIN
+            for by in (0.93, 1.07):  # a holiday, then a day everyone was online; each followed by an ordinary morning
+                self.cache(tmp, {}, low={"JP": range(n - 9 - DAY, n - 9)}, by=by)
+                data = watch.load_products(start, self.END, tmp)
+                res = watch.run(data, start, self.END, self.CODES, config["tails"], config["surge_tails"])
+                self.assertEqual(max(res["level"]["JP"][n - 9 :]), 0.0, msg=by)
+                with mock.patch.object(behaviour, "LEVEL_REBOUND", None):  # without the cap it reads as a change
+                    res = watch.run(data, start, self.END, self.CODES, config["tails"], config["surge_tails"])
+                self.assertGreater(max(res["level"]["JP"][n - 9 :]), 1.0, msg=by)
 
     def test_strike_on_one_country_fires_beside_a_wider_event_and_stays_news(self):
         with tempfile.TemporaryDirectory() as tmp:

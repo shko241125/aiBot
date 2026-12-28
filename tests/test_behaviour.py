@@ -81,6 +81,16 @@ class Pieces(unittest.TestCase):
         self.assertGreaterEqual(behaviour.own_tail(devs), behaviour.KAPPA * 0.05 * 0.9)
         self.assertIsNone(behaviour.own_tail(devs[:WEEK]))
 
+    def test_a_change_counts_at_most_twice_its_size_before_the_level_correction(self):
+        cap = behaviour.rebound_cap
+        self.assertEqual(cap(0.3, 0.0, 2), 0.0)  # after a low day: an ordinary hour is no rise
+        self.assertAlmostEqual(cap(0.3, 0.1, 2), 0.2)
+        self.assertEqual(cap(0.3, 0.3, 2), 0.3)
+        self.assertEqual(cap(-0.3, 0.1, 2), 0.0)  # after a high day: an hour above the reference is no fall
+        self.assertAlmostEqual(cap(-0.3, -0.05, 2), -0.1)
+        self.assertEqual(cap(-0.1, -0.3, 2), -0.1)  # the correction made the change smaller: unchanged
+        self.assertEqual(cap(0.3, 0.0, None), 0.3)
+
     def test_agreement_needs_two_groups(self):
         tails = dict.fromkeys(PRODUCTS, 0.1)
         self.assertEqual(behaviour.agreement({"search": 0.5, "maps": 0.5, "youtube": 0.01, "gmail": 0.0}, tails), (0.0, 3))
