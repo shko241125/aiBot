@@ -117,6 +117,8 @@ def record(event):
         parts.append(f"{event['countries_involved']}개국")
     if "country" in size:
         parts.append(f"수준 {size['country']['peak']:.1f}")
+    if "surge" in size:
+        parts.append(f"급증 {size['surge']['peak']:.1f}")
     return {
         "id": event["id"],
         "onset": time.strftime("%Y-%m-%dT%H:%M", time.gmtime(event["onset_epoch"])),

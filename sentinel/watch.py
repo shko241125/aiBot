@@ -11,7 +11,9 @@ from .regional import load_population
 HISTORY_DAYS = 84  # 10 reference weeks, and two more so the recent weeks can be judged ordinary or not
 WARMUP_DAYS = 56  # a replay does not score bins that lack a full set of reference weeks
 STALE_HOURS = 6
-STATISTICS = {"breadth": "breadth", "country": "peak"}
+STATISTICS = {"breadth": "breadth", "country": "peak", "surge": "surge_peak"}
+# a surge has a meaning of its own (three products past the country's own night rise), not a budget
+SURGE_THRESHOLDS = {"notable": 1.0, "major": 2.0}
 TIERS = ("notable", "major")
 
 
@@ -34,13 +36,17 @@ def load_products(start, end, cache_dir=None):
     return data
 
 
-def run(data, start, end, codes=None, tails=None):
+def run(data, start, end, codes=None, tails=None, surge_tails=None):
     n = (end - start) // BIN
     codes = codes or behaviour.panel(data, load_population())
     X = {name: to_matrix({c: data[name].get(c, {}) for c in codes}, start, n, BIN) for name in data}
     off = behaviour.utc_offsets(codes, start, n)
     res = behaviour.evaluate(X, off, codes, n, tails)
     res.update(off=off, start=start, n=n, X=X)
+    if surge_tails is None:  # calibration, or a configuration from before the surge statistic
+        surge_tails = behaviour.estimate_surge_tails(res, behaviour.night_bins(start, off, n))
+    res["surge"], res["surge_peak"] = behaviour.surge(res, surge_tails)
+    res["surge_tails"] = surge_tails
     return res
 
 
@@ -49,12 +55,32 @@ def find(res, thresholds, persist, merge, first=0, last=None):
     events = []
     last = res["n"] if last is None else last
     for stat, key in STATISTICS.items():
+        if stat not in thresholds:
+            continue
         series = [v if first <= t < last else None for t, v in enumerate(res[key])]
         th = thresholds[stat]
         for ev in find_events(series, th["notable"], "up", persist, merge):
             ev.update(statistic=stat, tier="major" if ev["peak_z"] >= th["major"] else "notable")
             events.append(ev)
-    incidents = merge_incidents(events, merge)
+    incidents = merge_incidents([e for e in events if e["statistic"] != "surge"], merge)
+    # A surge belongs to one country. It joins a neighbouring incident only when that country is
+    # among the incident's leaders; otherwise it is an incident of its own, so that a strike on one
+    # country is not buried in (and known with) a holiday elsewhere a few hours earlier.
+    bar = thresholds.get("surge", SURGE_THRESHOLDS)["notable"]
+    for inc in merge_incidents([e for e in events if e["statistic"] == "surge"], merge):
+        a, b = inc["onset"], inc["end"]
+        who = {c for c in ranked(res, a, b, bar, surge_first=True)[:3] if max(res["surge"][c][a : b + 1]) >= bar}
+        host = next(
+            (i for i in incidents if inc["onset"] - merge <= i["end"] and i["onset"] <= inc["end"] + merge and who & set(ranked(res, i["onset"], i["end"], bar)[:3])),
+            None,
+        )
+        if host:
+            host["end"] = max(host["end"], inc["end"])
+            host["events"] += inc["events"]
+        else:
+            inc["surge_only"] = True
+            incidents.append(inc)
+    incidents.sort(key=lambda i: i["onset"])
     for inc in incidents:
         inc["tier"] = "major" if any(e["tier"] == "major" for e in inc["events"]) else "notable"
         # a product was being re-based and was left out: the event stands on the others
@@ -71,19 +97,37 @@ def local_date(res, code, t):
     return time.strftime("%Y-%m-%d", time.gmtime(res["start"] + (t + res["off"][code][t]) * BIN))
 
 
+def ranked(res, a, b, bar, surge_first=False, peaks=None):
+    """Countries of bins a..b, strongest first. A country counts by its level, or by a surge that
+    is an event by itself; with `surge_first` the surging countries come first."""
+    best = {}
+
+    def score(c, t):
+        s = res["surge"][c][t]
+        return max(res["novel"][c][t], s if s >= bar else 0.0)
+
+    for c in res["codes"]:
+        t = max(range(a, b + 1), key=lambda t: score(c, t))
+        if score(c, t) > 0:
+            best[c] = t
+    if peaks is not None:
+        peaks.update(best)
+
+    def key(c):
+        return (surge_first and max(res["surge"][c][a : b + 1]) >= bar, score(c, best[c]))
+
+    return sorted(best, key=key, reverse=True)
+
+
 def describe(res, inc, thresholds, top=holiday.SHOWN):
     """What the incident looked like: which countries, at what local time, in which products.
-    `top=None` lists every country involved."""
+    `top=None` lists every country involved; a surge incident lists its surging countries first."""
     a, b = inc["onset"], inc["end"]
     best = {}
-    for c in res["codes"]:
-        row = res["novel"][c]
-        t = max(range(a, b + 1), key=row.__getitem__)
-        if row[t] > 0:
-            best[c] = t
-    ranked = sorted(best, key=lambda c: res["novel"][c][best[c]], reverse=True)
+    bar = thresholds.get("surge", SURGE_THRESHOLDS)["notable"]
+    order = ranked(res, a, b, bar, surge_first=inc.get("surge_only", False), peaks=best)
     countries = []
-    for c in ranked[:top]:
+    for c in order[:top]:
         t = best[c]
         fp = behaviour.fingerprint(res, c, t)
         signs = [v for v in fp.values() if v is not None and abs(v) >= 10]
@@ -92,6 +136,7 @@ def describe(res, inc, thresholds, top=holiday.SHOWN):
             {
                 "country": c,
                 "level": round(res["novel"][c][t], 2),
+                "surge": round(res["surge"][c][t], 2),
                 "peak_bin": iso(res["start"] + t * BIN),
                 "local_date": local_date(res, c, t),
                 "local_time": local_clock(res, c, t),
@@ -116,15 +161,17 @@ def describe(res, inc, thresholds, top=holiday.SHOWN):
         )
     onset = res["start"] + a * BIN
     return {
-        "id": "EVT-" + time.strftime("%Y%m%dT%H%MZ", time.gmtime(onset)),
+        # a surge of one country can start in the same bin as an unrelated event: it has its own id
+        "id": "EVT-" + time.strftime("%Y%m%dT%H%MZ", time.gmtime(onset)) + (f"-{order[0]}" if inc.get("surge_only") and order else ""),
         "tier": inc["tier"],
         "onset": iso(onset),
         "onset_epoch": onset,
         "last_exceed_bin": iso(res["start"] + b * BIN),
         "until_epoch": res["start"] + (b + 1) * BIN,
         "duration_hours": (b - a + 1) / 2,
-        "countries_involved": len(ranked),
+        "countries_involved": len(order),
         "data_hold": inc["data_hold"],
+        "surge_only": inc.get("surge_only", False),
         "statistics": stats,
         "countries": countries,
     }
@@ -144,7 +191,7 @@ def detect(config, as_of=None, cache_dir=None, lookback_hours=12, ledger=None):
     now = int(as_of or time.time())
     end = now - now % BIN
     start = end - HISTORY_DAYS * 86400
-    res = run(load_products(start, end, cache_dir), start, end, config["panel"], config["tails"])
+    res = run(load_products(start, end, cache_dir), start, end, config["panel"], config["tails"], config.get("surge_tails"))
     n, codes = res["n"], res["codes"]
 
     products, newest = {}, []
@@ -184,6 +231,7 @@ def detect(config, as_of=None, cache_dir=None, lookback_hours=12, ledger=None):
             recent={
                 "breadth": [None if v is None else round(v, 3) for v in res["breadth"][tail]],
                 "country": [None if v is None else round(v, 2) for v in res["peak"][tail]],
+                "surge": [None if v is None else round(v, 2) for v in res["surge_peak"][tail]],
             },
             held_products=[p for p, h in res["hold"].items() if any(h[first:cut])],
             dark_countries=dark_countries(res, first, cut),
@@ -215,6 +263,11 @@ def detect(config, as_of=None, cache_dir=None, lookback_hours=12, ledger=None):
 
 def _is_known(incident, ledger, slack=6 * 3600, tail=4 * 3600):
     onset = incident["onset_epoch"]
+    if incident.get("surge_only"):
+        # one country's surge is known only as itself (its onset can move a bin between looks),
+        # never by an event of other countries that happens to be near in time
+        suffix = incident["id"][incident["id"].rindex("-") :]
+        return any(str(e.get("id", "")).endswith(suffix) and abs(e["onset_epoch"] - onset) <= 3 * 3600 for e in ledger)
     for entry in ledger:
         if str(entry.get("id", "")).startswith("CAT-"):
             continue  # a catalogue entry is known by its id, never by being close in time
@@ -282,6 +335,12 @@ def calibrate(cache_dir, budgets, scored_from=None, persist=2, merge=8):
     thresholds, counts = {}, {}
     for stat in STATISTICS:
         thresholds[stat], counts[stat] = {}, {}
+        if stat == "surge":
+            thresholds[stat] = dict(SURGE_THRESHOLDS)
+            series = [v if t >= first else None for t, v in enumerate(res["surge_peak"])]
+            for tier in TIERS:
+                counts[stat][tier] = len([e for e in find_events(series, SURGE_THRESHOLDS["notable"], "up", persist, merge) if e["peak_z"] >= SURGE_THRESHOLDS[tier]])
+            continue
         for tier in TIERS:
             tau, got = threshold_for(res, stat, round(budgets[tier] * days / 365), persist, merge, first)
             if stat == "breadth":  # a count of countries: put the cut half-way between two counts
@@ -303,5 +362,6 @@ def calibrate(cache_dir, budgets, scored_from=None, persist=2, merge=8):
         "events_in_scored_period": counts,
         "panel": res["codes"],
         "tails": {p: {c: None if q is None else round(q, 5) for c, q in row.items()} for p, row in res["tails"].items()},
+        "surge_tails": {p: {c: None if q is None else round(q, 5) for c, q in row.items()} for p, row in res["surge_tails"].items()},
     }
     return config, res, first

@@ -81,7 +81,13 @@ The products say what people were doing: `search` looking for information, `yout
 
 `breadth` events are many countries at once: look for what those countries share (religion,
 region, a tournament, a time zone). `country` events are one country far outside its own normal:
-look for something specific to that country in that hour.
+look for something specific to that country in that hour. `surge` events are one country whose
+products rose together, at least three of them past the largest rise that country makes at night
+(each country lists its `surge`): a whole country woke up or turned to its screens at once. Look
+first for a shock in that country at that hour (an air strike or other attack, an explosion, a
+felt earthquake, a coup, a death), then for a match or a festival night. An event that is a surge
+only has `surge_only: true` and an id ending in the country code (`EVT-20261228T0900Z-CU`); it
+was kept apart from other countries' events of the same hours, so do not explain it by them.
 
 One event can hold several unrelated causes, because events are grouped by time only. Group the
 countries by pattern and local hour, and find a cause for each group. A country that is in the
@@ -102,8 +108,12 @@ countries that went dark (shutdown or blackout) and are not being judged; they a
 
 An event whose `kind` is `catalog` (id starts with `CAT-`) was not found in traffic. It comes from
 a record of the world: the USGS catalogue (an earthquake with a PAGER alert, or a named explosion),
-a GDACS red alert, or an article about an event of this year among Wikipedia's most read. The
-cause is already named, so the work is different:
+a GDACS red alert, or Wikipedia's most read: an article about an event of this year, an article
+about an attack or a war that was not read the day before, or (`kind` `country in the news`) a
+country's own article that jumped into the top 15. For the last kind the cause is not named: find
+what happened in that country that day, and close it as `not-an-event` if it was not a disaster
+or a public shock (an election result, a sports win). Otherwise the cause is already named, so the
+work is different:
 
 1. Confirm what happened from news through web search: place, local time, deaths and injuries,
    damage, what is still unknown. Give figures with their source and date; early tolls change.
@@ -125,8 +135,10 @@ cause is already named, so the work is different:
    report, section 2 (감지 내용) gives the catalogue source and its facts, then the traffic result.
 
 A Wikipedia entry about something that is not a disaster or public shock in the sense of this
-project (a film, a sports fixture caught by a word such as "strike") is closed as
-`--classification not-an-event` without a report.
+project (a film, a sports fixture caught by a word such as "strike", a history article read
+beside the news) is closed as `--classification not-an-event` without a report. A strike or an
+invasion is a `shock`; the same strike found in traffic (`EVT-…-CU`) and in Wikipedia
+(`CAT-WIKI-…`) is one event: close the later one as `duplicate`.
 
 ## 4. Find the cause
 
@@ -148,7 +160,8 @@ Check, in this order, whatever fits the pattern:
    after the event, not before). Most earthquakes and storms leave no national trace; do not
    attach one just because it happened the same day.
 4. **News.** Web search for the country and hour: attacks, coups, deaths of public figures,
-   protests, nationwide power or telecom failures.
+   protests, nationwide power or telecom failures. For a `surge` event do this first, and search
+   for military action against the country too (strikes, missiles, drones, invasion).
 5. **Attention check.** Wikipedia pageviews show what people were reading that day:
 
    ```

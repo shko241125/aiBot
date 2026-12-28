@@ -46,6 +46,11 @@ REPEAT_SLACK = 3  # bins: "the same clock time" means within 1.5 h
 REPEAT_RATIO = 1.5
 MIN_PANEL = 0.8
 
+# Simultaneous surge: a country whose products all jump at once, as when people are woken in the
+# night by an attack, an explosion or an earthquake (docs/BEHAVIOUR.md, section 14)
+SURGE_QUANTILE = 0.995  # a product's own rise at night that only one bin in 200 exceeds
+SURGE_NIGHT = 6  # local hours 00:00-06:00, when the products swing most: the scale is set there
+SURGE_PRODUCTS = 3  # the third-largest rise counts: three products together, not one
 OFFSETS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "utc_offsets.json")
 
 
@@ -287,6 +292,49 @@ def evaluate(X, off, codes, n, tails=None):
     held = [any(res["hold"][p][t] for p in res["hold"]) for t in range(n)]
     res.update(quarantine=quarantine, novel=novel, breadth=breadth, peak=peak, held=held, codes=codes)
     return res
+
+
+def night_bins(start, off, n, step=1800):
+    """For every bin, whether it falls between 00:00 and 06:00 in the country's own time."""
+    return {c: [((start // step + t + o[t]) % DAY) < SURGE_NIGHT * 2 for t in range(n)] for c, o in off.items()}
+
+
+def estimate_surge_tails(res, night):
+    """Per country and product: the rise (log ratio, after the level correction) that only 0.5% of
+    the country's night bins exceed, outside quarantine. Night is when the products swing most, so
+    the same scale is a higher bar by day."""
+    out = {p: {} for p in res["dev"]}
+    for p, rows in res["dev"].items():
+        for c, row in rows.items():
+            vals = sorted(v for t, v in enumerate(row) if v is not None and night[c][t] and not res["quarantine"][c][t])
+            out[p][c] = quantile(vals, SURGE_QUANTILE) if len(vals) >= WEEK // 2 and quantile(vals, SURGE_QUANTILE) > 0 else None
+    return out
+
+
+def surge(res, tails):
+    """Simultaneous surge of every country in every bin, in units of its own night rise: the
+    third-largest rise among the products that report (at least three must). Zero while the
+    country is quarantined, and zero when the same clock time yesterday was nearly as high
+    (a Ramadan night, a nightly match: a regime, not news)."""
+    n = len(res["breadth"])
+    out = {}
+    for c in res["codes"]:
+        raw = [0.0] * n
+        for t in range(n):
+            if res["quarantine"][c][t]:
+                continue
+            units = [res["dev"][p][c][t] / tails[p][c] for p in res["dev"] if res["dev"][p][c][t] is not None and (tails.get(p) or {}).get(c)]
+            if len(units) >= SURGE_PRODUCTS:
+                raw[t] = max(0.0, sorted(units, reverse=True)[SURGE_PRODUCTS - 1])
+        nov = [0.0] * n
+        for t in range(n):
+            if raw[t] > 0:
+                prior = max((raw[t - lag] for lag in range(DAY - REPEAT_SLACK, DAY + REPEAT_SLACK + 1) if t >= lag), default=0.0)
+                if raw[t] >= REPEAT_RATIO * prior:
+                    nov[t] = raw[t]
+        out[c] = nov
+    peak = [None if res["breadth"][t] is None else max((out[c][t] for c in res["codes"]), default=0.0) for t in range(n)]
+    return out, peak
 
 
 def fingerprint(res, code, t):

@@ -172,7 +172,7 @@ def print_incident(inc):
     print(f"{inc['onset']}  {inc['duration_hours']:5.1f} h  {inc['tier']:7s}  {inc['countries_involved']:3d} countries  {stats}{hold}")
     for c in inc["countries"][:5]:
         fp = " ".join(f"{k[0].upper()}{v:+d}" if v is not None else f"{k[0].upper()} ." for k, v in c["change_pct"].items())
-        print(f"      {c['country']} level {c['level']:5.2f} at {c['local_time']} local  {fp}")
+        print(f"      {c['country']} level {c['level']:5.2f} surge {c.get('surge', 0):5.2f} at {c['local_time']} local  {fp}")
 
 
 def calibrate_behaviour(args):

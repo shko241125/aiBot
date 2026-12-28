@@ -45,6 +45,38 @@ class Parsers(unittest.TestCase):
         self.assertEqual([e["title"] for e in got], ["2026 Barič explosion"])
         self.assertTrue(got[0]["id"].startswith("CAT-WIKI-2026-Bari"))
 
+    def test_wikipedia_sees_wars_and_strikes(self):
+        day = calendar.timegm((2026, 1, 3, 0, 0, 0))
+        body = {"items": [{"articles": [
+            {"article": "Venezuela", "rank": 3, "views": 9},
+            {"article": "2026_United_States_strikes_in_Venezuela", "rank": 4, "views": 9},
+            {"article": "American_strikes_on_Iranian_nuclear_sites", "rank": 7, "views": 9},
+            {"article": "United_States_invasion_of_Panama", "rank": 25, "views": 9},  # history read beside the news
+            {"article": "October_2023_Gaza−Israel_conflict", "rank": 6, "views": 9},
+            {"article": "2022_Russian_invasion_of_Ukraine", "rank": 9, "views": 9},
+            {"article": "World_War_II", "rank": 11, "views": 9},  # read every day
+            {"article": "2026_Grammy_Awards", "rank": 12, "views": 9},  # "war" inside a word
+            {"article": "India", "rank": 13, "views": 9},  # high the day before too
+            {"article": "2026_Crans-Montana_bar_fire", "rank": 30, "views": 9},
+        ]}]}
+        previous = {"items": [{"articles": [{"article": "World_War_II", "rank": 20}, {"article": "India", "rank": 40}]}]}
+        names = catalog.load_names()
+        got = catalog.merge(catalog.parse_wikipedia(body, day, 100, previous, names))
+        by_title = {e["title"]: e for e in got}
+        self.assertEqual(
+            set(by_title),
+            {"2026 United States strikes in Venezuela", "American strikes on Iranian nuclear sites", "2026 Crans-Montana bar fire"},
+        )
+        self.assertEqual((by_title["2026 United States strikes in Venezuela"]["country"], by_title["2026 United States strikes in Venezuela"]["also"]), ("VE", ["CAT-WIKI-Venezuela"]))
+        self.assertIsNone(by_title["2026 Crans-Montana bar fire"]["country"])  # not the state of Montana
+        # without the previous day's list only dated titles are judged; and the year must be this year's
+        got = catalog.parse_wikipedia(body, day, 100, None, names)
+        self.assertEqual({e["title"] for e in got}, {"2026 United States strikes in Venezuela", "2026 Crans-Montana bar fire"})
+        old = catalog.parse_wikipedia(body, calendar.timegm((2023, 10, 7, 0, 0, 0)), 100, None, names)
+        self.assertEqual([(e["title"], e["country"]) for e in old], [("October 2023 Gaza−Israel conflict", "IL")])
+        cuba = catalog.parse_wikipedia({"items": [{"articles": [{"article": "Cuba", "rank": 5}]}]}, day, 100, {"items": [{"articles": []}]}, names)
+        self.assertEqual([(e["kind"], e["country"]) for e in cuba], [("country in the news", "CU")])
+
     def test_same_earthquake_from_two_catalogues_is_one_event(self):
         a = {"id": "CAT-USGS-a", "source": "usgs", "kind": "earthquake", "country": "VE", "onset_epoch": T0, "tier": "notable"}
         b = {"id": "CAT-GDACS-EQ9", "source": "gdacs", "kind": "earthquake", "country": "VE", "onset_epoch": T0 + 600, "tier": "major"}

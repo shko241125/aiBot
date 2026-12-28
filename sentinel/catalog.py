@@ -24,9 +24,17 @@ ALERTS = ("yellow", "orange", "red")  # USGS PAGER: yellow = some casualties or 
 RELATIVE_PLACE = re.compile(r"^\d+(\.\d+)? km [NSEW]+ of ")  # "73 km ENE of Dingxi, China": no name of its own
 WIKI_WORDS = re.compile(
     r"explosion|earthquake|flood|crash|attack|shooting|fire|collapse|derailment|tsunami|eruption|cyclone|typhoon|hurricane"
-    r"|bombing|landslide|stampede|wildfire|disaster|massacre|coup|blackout|strikes?|tornado|storm|sinking",
+    r"|bombing|landslide|stampede|wildfire|disaster|massacre|coup|blackout|strikes?|tornado|storm|sinking"
+    # war and other violence between or inside states (added after the 2026-12-28 strike on Cuba)
+    r"|invasion|conflict|offensive|missile|clashes|intervention|incursion|shelling|bombardment|hostage|assassination"
+    r"|(?<![a-z])war(?![a-z])",
     re.I,
 )
+MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
+# an article without a year in its title that is about an attack or a war: "American strikes on
+# Iranian nuclear sites" and "Iran–Israel war" (2025-06-22) had none
+CONFLICT = re.compile(r"(?<![a-z])(war|invasion_of|strikes?_(on|in|against)|attacks?_on|bombing_of|airstrikes?)(?![a-z])", re.I)
+NEW_RANK = 15  # an article this high that was not in the previous day's 1,000: news, not reading habits
 DEFAULTS = {"lookback_hours": 96, "usgs": True, "gdacs": True, "wikipedia": True, "wikipedia_max_rank": 100, "min_run_bins": 6, "window_bins": 24}
 
 
@@ -118,27 +126,66 @@ def parse_gdacs(body, names, since):
     return out
 
 
-def parse_wikipedia(body, day_epoch, max_rank):
-    """Articles about an event of this year among the day's most read: the world has noticed."""
+def _articles(body):
+    return [a for item in body.get("items", []) for a in item.get("articles", [])]
+
+
+def place_in(title, names):
+    """The country a title is about: the one named after on/in/of/against, else the only one named."""
+    words = title.replace("_", " ")
+    found = [(m.start(), names[n]) for n in names for m in re.finditer(r"(?<![A-Za-z-])" + re.escape(n) + r"(?![A-Za-z-])", words)]  # not "Crans-Montana"
+    after = [code for at, code in found if re.search(r"(on|in|of|against|to) $", words[:at])]
+    codes = {code for _, code in found}
+    return after[-1] if after else (codes.pop() if len(codes) == 1 else None)
+
+
+def other_year(title, year):
+    """An article about a war of another year ("2022 Russian invasion of Ukraine" read in 2026)."""
+    return any(y != year for y in re.findall(r"(?<!\d)(1[89]\d\d|20\d\d)(?!\d)", title))
+
+
+def parse_wikipedia(body, day_epoch, max_rank, previous=None, names=None):
+    """What the world read about on one day (the most-read list of English Wikipedia).
+
+    - an article about an event of this year: the title starts with the year (or month and year)
+      and names a kind of disaster or of violence;
+    - an article about an attack or a war without a year in its title, new among the day's top 15
+      (it was not in the previous day's list of 1,000);
+    - a country's own article among the top 15, absent from the previous day's top 100.
+    The last two need the previous day's list (`previous`); without it they are not judged.
+    """
+    names = names or {}
     year = time.strftime("%Y", time.gmtime(day_epoch))
+    dated = re.compile(rf"^((\d{{1,2}}_)?({MONTHS})_)?{year}_")
+    before = None if previous is None else {a.get("article"): a.get("rank", 9999) for a in _articles(previous)}
     out = []
-    for item in body.get("items", []):
-        for a in item.get("articles", []):
-            title = a.get("article", "")
-            if a.get("rank", 9999) <= max_rank and title.startswith(year + "_") and WIKI_WORDS.search(title):
-                out.append(
-                    {
-                        "id": "CAT-WIKI-" + re.sub(r"[^A-Za-z0-9]+", "-", title)[:70].strip("-"),
-                        "source": "wikipedia",
-                        "kind": "most-read article",
-                        "title": title.replace("_", " "),
-                        "onset_epoch": day_epoch,
-                        "country": None,
-                        "tier": "major" if a["rank"] <= 30 else "notable",
-                        "facts": {"rank": a["rank"], "views": a.get("views"), "day": _iso(day_epoch, "%Y-%m-%d")},
-                        "url": "https://en.wikipedia.org/wiki/" + urllib.parse.quote(title),
-                    }
-                )
+
+    def add(a, kind, tier, country):
+        title = a.get("article", "")
+        out.append(
+            {
+                "id": "CAT-WIKI-" + re.sub(r"[^A-Za-z0-9]+", "-", title)[:70].strip("-"),
+                "source": "wikipedia",
+                "kind": kind,
+                "title": title.replace("_", " "),
+                "onset_epoch": day_epoch,
+                "country": country,
+                "tier": tier,
+                "facts": {"rank": a["rank"], "views": a.get("views"), "day": _iso(day_epoch, "%Y-%m-%d")},
+                "url": "https://en.wikipedia.org/wiki/" + urllib.parse.quote(title),
+            }
+        )
+
+    for a in _articles(body):
+        title, rank = a.get("article", ""), a.get("rank", 9999)
+        if rank > max_rank:
+            continue
+        if dated.match(title) and WIKI_WORDS.search(title):
+            add(a, "most-read article", "major" if rank <= 30 else "notable", place_in(title, names))
+        elif before is not None and rank <= NEW_RANK and title not in before and CONFLICT.search(title) and not other_year(title, year):
+            add(a, "most-read article", "major", place_in(title, names))
+        elif before is not None and rank <= NEW_RANK and title.replace("_", " ") in names and before.get(title, 9999) > 100:
+            add(a, "country in the news", "notable", names[title.replace("_", " ")])
     return out
 
 
@@ -148,6 +195,9 @@ def merge(items):
     for it in sorted(items, key=lambda x: (x["onset_epoch"], x["id"])):
         twin = next(
             (o for o in out if o["kind"] == it["kind"] == "earthquake" and o["country"] == it["country"] and abs(o["onset_epoch"] - it["onset_epoch"]) <= 7200 and o["source"] != it["source"]),
+            None,
+        ) or next(  # the country's article and the article about what happened there, the same day
+            (o for o in out if o["source"] == it["source"] == "wikipedia" and it["country"] and o["country"] == it["country"] and o["onset_epoch"] == it["onset_epoch"] and "country in the news" in (o["kind"], it["kind"])),
             None,
         )
         if twin:
@@ -178,17 +228,19 @@ def fetch(now, options=None):
             failed.append("gdacs")
     if opt["wikipedia"]:
         day = now - now % 86400
-        got = False
-        for back in (1, 2, 3):  # the list for a day appears some hours after it ends
+        lists = {}
+        for back in (1, 2, 3, 4):  # the list for a day appears some hours after it ends; the 4th is a reference
             d = day - back * 86400
-            if d < since - 86400:
+            if d < since - 2 * 86400:
                 break
             try:
-                items += parse_wikipedia(_get(f"{WIKI}/{_iso(d, '%Y/%m/%d')}", retries=2), d, opt["wikipedia_max_rank"])
-                got = True
+                lists[d] = _get(f"{WIKI}/{_iso(d, '%Y/%m/%d')}", retries=2)
             except RuntimeError:
                 pass
-        if not got:
+        for d, body in lists.items():
+            if d >= since - 86400:
+                items += parse_wikipedia(body, d, opt["wikipedia_max_rank"], lists.get(d - 86400), names)
+        if not lists:
             failed.append("wikipedia")
     return merge(items), failed
 

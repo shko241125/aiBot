@@ -67,7 +67,7 @@ report does not say.
 | ID | the event id |
 | 시작 (UTC) | `YYYY-MM-DD HH:MM` from `onset_epoch` |
 | 등급 | `major` or `notable`, from the report |
-| 크기 | `N개국` for a breadth event, `수준 X.X` for a country event, both joined by ` / ` if both fired |
+| 크기 | `N개국` for a breadth event, `수준 X.X` for a country event, `급증 X.X` for a surge event (one country's products rising together), joined by ` / ` if more than one fired |
 | 크기 (catalogue event) | the catalogue's own measure, e.g. `M5.4 · PAGER yellow`, `폭발 M2.8`, `Wikipedia 68위` |
 | 상위 국가 | up to three ISO codes, strongest first |
 | 분류 | see the mapping below |
