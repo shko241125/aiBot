@@ -58,6 +58,12 @@ SURGE_PRODUCTS = 3  # the third-largest rise counts: three products together, no
 # breadth). None switches the cap off.
 REBOUND = 2.0
 SURGE_REBOUND = LEVEL_REBOUND = REBOUND
+# A product can also step down for good. Its change before the level correction then stays negative
+# until the 4-week reference has caught up, and the cap alone counts every real rise as zero for
+# two to three weeks. At night a rise that the cap would cut is therefore also measured against
+# the product's own last SETTLED_DAYS days at the same clock time (own_rise). None: off.
+SETTLED_DAYS = 7
+SETTLED_MARGIN = 1.5  # own night scales below the usual where such a rise stops counting
 OFFSETS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "utc_offsets.json")
 
 
@@ -167,6 +173,36 @@ def rebound_cap(v, before, k):
     if v < 0:
         return max(v, k * min(before, 0.0))
     return v
+
+
+def own_rise(row, ratios, off, t, scale, days):
+    """How far bin t is above the product's own last `days` at the same local clock time.
+
+    The smallest of three readings, because each is fooled by something another is not:
+      raw traffic against its median       unmoved when the reference crosses over to a new level
+                                           (2026-04-15: usage flat, the ratio to it jumped)
+      log ratio against its median         unmoved by weekday habits (a Saturday night after a
+                                           Friday holiday is above most nights of the week)
+      the part of the rise that ends SETTLED_MARGIN scales below the usual: above that it may be
+                                           the return from a long holiday, which is no news
+    The medians stay at the usual level through a low spell shorter than half of `days`, so the
+    day after a holiday or a blackout still reads as ordinary. None when too few days report.
+    """
+    if row[t] is None or row[t] <= 0:
+        return None
+    raw, rel = [], []
+    for d in range(1, days + 1):
+        base = t - DAY * d
+        if base < 0:
+            break
+        i = max(base + off[t] - off[base], 0)
+        if row[i] is not None and row[i] > 0 and ratios[i] is not None:
+            raw.append(row[i])
+            rel.append(ratios[i])
+    if len(raw) <= days // 2:
+        return None
+    settled = median(rel)
+    return min(math.log(row[t] / median(raw)), ratios[t] - settled, -SETTLED_MARGIN * scale - settled)
 
 
 def agreement(devs, tails_c):
@@ -330,7 +366,7 @@ def estimate_surge_tails(res, night):
     return out
 
 
-def surge(res, tails, rebound=SURGE_REBOUND):
+def surge(res, tails, rebound=SURGE_REBOUND, night=None):
     """Simultaneous surge of every country in every bin, in units of its own night rise: the
     third-largest rise among the products that report (at least three must). Zero while the
     country is quarantined, and zero when the same clock time yesterday was nearly as high
@@ -338,10 +374,15 @@ def surge(res, tails, rebound=SURGE_REBOUND):
 
     The rise is the one after the level correction, but at most `rebound` times the third-largest
     rise before it, so the day after a holiday or a blackout is not news by itself. `rebound`
-    None, or a result without the unadjusted ratios, leaves the correction alone."""
+    None, or a result without the unadjusted ratios, leaves the correction alone.
+
+    With `night` (see night_bins) a product that has settled at a lower level is judged by that
+    level between 00:00 and 06:00: see own_rise. By day the way back from a long holiday looks the
+    same, so there the cap stays as it is."""
     n = len(res["breadth"])
     pre = res.get("unadjusted") if rebound else None
     k = SURGE_PRODUCTS - 1
+    settled = bool(pre and night and SETTLED_DAYS)
     out = {}
     for c in res["codes"]:
         raw = [0.0] * n
@@ -355,7 +396,11 @@ def surge(res, tails, rebound=SURGE_REBOUND):
                     continue
                 units.append(v / q)
                 if pre is not None:
-                    plain.append(pre[p][c][t] / q)
+                    before = pre[p][c][t]
+                    if settled and night[c][t] and v > rebound * max(before, 0.0):  # the cap would cut it
+                        own = own_rise(res["X"][p][c], pre[p][c], res["off"][c], t, q, SETTLED_DAYS)
+                        before = before if own is None else max(before, own)
+                    plain.append(before / q)
             if len(units) >= SURGE_PRODUCTS:
                 value = sorted(units, reverse=True)[k]
                 if plain:

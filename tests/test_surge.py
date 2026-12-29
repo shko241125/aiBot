@@ -66,6 +66,37 @@ class Pieces(unittest.TestCase):
         res["unadjusted"] = {p: {"AA": [0.0] * (n - 1) + [v]} for p, v in zip(PRODUCTS, (0.4, 0.3, 0.3, -0.2))}
         self.assertAlmostEqual(behaviour.surge(res, TAILS)[0]["AA"][n - 1], 1.5)
 
+    def settled(self, before, after, days, end_rise, dev=0.3, raw=None, night=True):
+        """Surge of a country whose products moved from `before` to `after` (log ratio to the
+        reference) `days` days ago and rose by `end_rise` in the last bin, at 02:00 local time."""
+        n = 20 * DAY + 5
+        first = n - 1 - days * DAY
+        ratio = [before if t < first else after for t in range(n)]
+        ratio[-1] = after + end_rise
+        res = fake(n, ["AA"], {"AA": {p: [0.0] * (n - 1) + [dev] for p in PRODUCTS}})
+        raw = raw or [100 * math.exp(v) for v in ratio]
+        res.update(unadjusted={p: {"AA": ratio} for p in PRODUCTS}, X={p: {"AA": raw} for p in PRODUCTS}, off={"AA": [0] * n})
+        return behaviour.surge(res, TAILS, night={"AA": [night] * n})[0]["AA"][n - 1]
+
+    def test_a_rise_on_a_lower_level_that_has_settled_counts(self):
+        self.assertAlmostEqual(self.settled(0.0, -1.2, 6, 0.3), 1.5)  # a week after a step to 30%
+        self.assertEqual(self.settled(0.0, -1.2, 6, 0.3, night=False), 0.0)  # by day the cap stays
+        with mock.patch.object(behaviour, "SETTLED_DAYS", None):
+            self.assertEqual(self.settled(0.0, -1.2, 6, 0.3), 0.0)  # what the cap alone does
+
+    def test_a_short_low_spell_is_not_a_settled_level(self):
+        for days in (1, 2, 3):
+            self.assertEqual(self.settled(0.0, -0.6, days, 0.6, dev=0.6), 0.0, msg=days)
+
+    def test_the_way_back_from_a_long_holiday_is_not_news(self):
+        self.assertEqual(self.settled(0.0, -0.3, 6, 0.3), 0.0)  # within SETTLED_MARGIN of the usual
+        # a deeper spell passes in part: 0.2 of the 0.5 lies more than the margin below the usual
+        self.assertAlmostEqual(self.settled(0.0, -0.5, 6, 0.5, dev=0.5), 2.0)
+
+    def test_a_reference_that_crosses_over_is_not_a_rise(self):
+        n = 20 * DAY + 5  # usage flat for two weeks after the step; only the ratio jumps (2026-04-15)
+        self.assertEqual(self.settled(0.0, -3.2, 14, 3.2, dev=3.2, raw=[4.0] * n), 0.0)
+
     def test_same_clock_time_yesterday_is_a_regime(self):
         n = 3 * DAY
         nightly = {p: [0.3 if t % DAY == 5 else 0.0 for t in range(n)] for p in PRODUCTS}
