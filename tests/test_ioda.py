@@ -60,6 +60,18 @@ class FetchSignalTest(unittest.TestCase):
                 ioda.get("/x")
         self.assertEqual(op.call_count, 1)
 
+    def test_a_passing_403_is_retried_and_a_lasting_one_is_a_refusal(self):
+        err = ioda.urllib.error.HTTPError("u", 403, "Forbidden", {}, None)
+        ok = mock.MagicMock()
+        ok.__enter__.return_value.read.return_value = b'{"data": [{"code": "FR"}]}'
+        with mock.patch.object(ioda.urllib.request, "urlopen", side_effect=[err, err, ok]) as op, mock.patch.object(ioda.time, "sleep"):
+            self.assertEqual(ioda.country_codes(), ["FR"])
+        self.assertEqual(op.call_count, 3)
+        with mock.patch.object(ioda.urllib.request, "urlopen", side_effect=err) as op, mock.patch.object(ioda.time, "sleep"):
+            with self.assertRaises(ioda.BadRequest):
+                ioda.get("/x")
+        self.assertEqual(op.call_count, 4)
+
 
 if __name__ == "__main__":
     unittest.main()

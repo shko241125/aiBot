@@ -37,10 +37,13 @@ def get(path, params=None, timeout=180, retries=4):
                 raise RuntimeError(f"IODA error: {body['error']}")
             return body
         except urllib.error.HTTPError as exc:
-            if 400 <= exc.code < 500 and exc.code != 429:
+            # some days the server answers 403 at random (about 1 request in 8 on 2026-12-31) and
+            # serves the same request the next time: only a 403 that stays is a refusal
+            passing = exc.code == 429 or (exc.code == 403 and attempt < retries - 1)
+            if 400 <= exc.code < 500 and not passing:
                 raise BadRequest(f"IODA refused the request: {url}: {exc}") from exc
             last = exc
-            time.sleep(3 * (attempt + 1))
+            time.sleep(2 if exc.code == 403 else 3 * (attempt + 1))
         except Exception as exc:  # network errors, 5xx, bad JSON: retry with backoff
             last = exc
             time.sleep(3 * (attempt + 1))
