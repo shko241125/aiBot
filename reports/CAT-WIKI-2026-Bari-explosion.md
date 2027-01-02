@@ -1,6 +1,6 @@
 # CAT-WIKI-2026-Bari-explosion — 세르비아 Barič, Prva Iskra 방산 화약 공장 폭발
 
-> 최신 (2026-12-26 기준): 사망 20명(12-22 내무장관 직무대행 Ivica Dačić 발표, 법의학연구소 확인 3명과 Zemun 병원 사망 1명 추가), 부상 1,800명 이상(AP, 12-22), Beograd 응급센터 입원 18명 중 중상 9명(12-23 보도), 점검한 건물 2,426채 중 583채 완전 사용 불가·859채 일시 사용 불가(12-25 보도). 원인은 아직 공식 확인되지 않았고, 조직범죄 검찰(JTOK)이 수사 중이며 체포·기소 보도는 없다.
+> 최신 (2027-01-02 기준): 사망 21명(12-30 내무장관 직무대행 Ivica Dačić 발표, 병원에서 치료받던 M. M. 사망을 부검으로 확인), 부상 1,800명 이상(AP, 12-22), 점검한 건물 4,104채 중 947채(23%) 거주 불가(12-31경 Obrenovac 구청). 원인은 아직 공식 확인되지 않았고, 조직범죄 검찰(JTOK)이 Eurojust 전문가의 도움을 받아 수사 중이며 체포·기소 보도는 없다.
 
 - 분류: `disaster` / 신뢰도: `high`
 - 같은 사건의 다른 id: `CAT-USGS-us7000u5tx` (USGS, `duplicate`로 닫고 이 보고서를 가리킴)
@@ -117,3 +117,15 @@
 - **원인.** 공식 원인은 여전히 정해지지 않았다. 사보타주, 과실, 안전 규정 위반이 모두 검토 대상이라고 보도됐다([Novaya Gazeta Europe, 2026-12-22](https://novayagazeta.eu/articles/2026/12/22/kremlin-denies-it-was-involved-in-explosion-at-serbian-defence-plant-that-killed-20-en-news)). 미국 정보기관의 예비 평가가 러시아 군 정보기관(GRU)을 지목한다는 보도가 있고(AP 소식통 인용, [RFE/RL](https://rferl.org/a/kremlin-serbia-explosives-plant-blast-denial/33925757.html), Novaya Gazeta Europe, 2026-12-22), 크렘린 대변인 Dmitry Peskov은 관여를 "단호히" 부인했다([Anadolu](https://aa.com.tr/en/europe/kremlin-denies-reported-russian-involvement-in-deadly-serbian-factory-blasts/4167438), [Moscow Times, 2026-12-22](https://themoscowtimes.com/2026/12/22/kremlin-denies-role-in-serbia-explosives-blast-as-death-toll-rises-to-20-a812595)). 이것은 보도된 정보기관 평가이며 세르비아 수사기관의 결론이 아니다. 이 보고서는 출처가 말한 것 이상을 추정하지 않는다.
 - **분류.** 원인이 정해지지 않았으므로 `disaster`를 유지한다.
 - **최종 여부.** 사망자가 12-22에 다시 늘었고, 20명을 최종 수치로 밝힌 발표는 없으며, 원인도 정해지지 않았다. 최종 조건이 성립하지 않으므로 추적을 이어간다(다음 주 점검).
+
+### 갱신 4 (2027-01-02)
+
+21일 점검(01-02)에 다시 검색했다. 언론 원문은 이 세션의 network 허용 범위 밖이어서 사실 서술은 모두 웹 검색 발췌문에 기댄다. 갱신 3(12-26)은 사망 20명, 부상 1,800명 이상, 건물 2,426채 점검에 583채 완전 사용 불가·859채 일시 사용 불가, 원인 미확정으로 적었다. 이번 점검에서 앞선 서술과 어긋나는 사실은 찾지 못했다.
+
+- **사망: 20명 → 21명.** 내무장관 직무대행 Ivica Dačić는 2026-12-30에 부검 결과 21번째 희생자가 확인됐다고 밝혔다. 이니셜 M. M.인 사람으로, 공장 화재와 폭발에서 입은 부상으로 병원에서 숨졌다. ([Nova.rs/Naslovi.net, 2026-12-30](https://naslovi.net/2026-12-30/nova/dacic-potvrdjena-21-zrtva-tragedije-u-baricu-preminula-u-bolnici-nakon-eksplozije-u-prvoj-iskri/42811407), [N1](https://n1info.rs/vesti/broj-zrtava-u-eksploziji-u-baricu/), [Novosti](https://www.novosti.rs/drustvo/vesti/1685898/potvrdjena-21-zrtva-tragedije-baricu-preminula-bolnici-nakon-eksplozije-prvoj-iskri), [Euronews, 2026-12-31](https://euronews.com/2026/12/31/death-toll-from-serbia-munitions-factory-blasts-climbs-to-21-interior-minister-says), [The Hill/AP](https://thehill.com/homenews/ap/ap-international/ap-death-toll-from-serbias-factory-blasts-climbs-to-21)) 22번째 희생자 보도는 찾지 못했다. 21명이 최종 수치라는 공식 발표도 없다.
+- **부상과 입원: 새 집계 없음.** Euronews(12-31)는 1,700명 이상으로 적었다. 갱신 3의 1,800명 이상(AP, 12-22)을 바꿀 정부 발표는 찾지 못했다. 입원 수는 12-23의 응급센터 18명(중상 9명) 이후 새 수치가 없다.
+- **건물 피해: 2,426채 점검 → 4,104채 점검, 947채(23%) 거주 불가.** Obrenovac 구청 집계를 전한 021.rs에 따르면 30%는 큰 구조 보강, 47%는 작은 수리가 필요하다([021.rs](https://www.021.rs/info/srbija/466354/u-zoni-barica-947-objekata-neupotrebljivo-za-stanovanje-pregledano-vise-od-4100), 12-31경, 게시 일자 미확인). RTS는 4,200채 점검에 약 4분의 1이 1차 평가로 사용 불가라고 전했다([RTS/Naslovi.net, 2026-12-31](https://naslovi.net/2026-12-31/rts/potvrdjena-jos-jedna-zrtva-tragedije-u-baricu-cetvrtina-od-4-200-pregledanih-objekata-neupotrebljiva/42811656), [Vreme](https://vreme.com/vesti/baric-21-zrtva/)). Novosti(12-31)는 2,429채로 적었는데([Novosti](https://www.novosti.rs/drustvo/vesti/1685945/baric-darko-glavas-najnviji-izvestaj-31-decembar-pregled-objekata-crvena-zona-najnovije-vesti)) 집계 주체나 범위가 다른 수로 보인다(추론). 분류 기준이 갱신 3의 "완전/일시 사용 불가"와 같은지 확인하지 못했으므로 583채가 947채로 늘었다고 읽지 않는다. 구청 수치는 1차 평가다.
+- **이재민과 지원.** 주민을 받던 Beograd 박람회장(Sajam) 수용소는 12-30에 문을 닫았다(Vreme·RTS 보도의 검색 발췌문). 주민들이 지원금을 받기 시작했다는 보도가 있다([Euronews Srbija/Naslovi.net, 2026-12-30](https://naslovi.net/2026-12-30/euronews/zavrseni-pregledi-4-200-objekata-u-baricu-cetvrtina-neupotrebljiva-mestani-preuzimaju-novcanu-pomoc/42810944)). 세르비아는 새해맞이 공개 행사를 대부분 취소했다([Informat.ro](https://informat.ro/en/international/serbia-cancels-new-years-eve-events-after-baric-explosion-154388)).
+- **원인과 수사.** 공식 원인은 여전히 정해지지 않았다. Dačić는 현장 감식과 증거 수집이 JTOK 소관이며 경위를 아직 밝히는 중이라고 했고, 당국은 사보타주를 배제하지 않는다(Euronews, 위 링크). Eurojust 전문가가 돕고 있다. AP가 전한 미국과 동맹국 정보기관의 의심(러시아의 사보타주)은 보도된 평가일 뿐이며 러시아는 부인한다. 체포나 기소 보도는 찾지 못했다. 이 보고서는 출처가 말한 것 이상을 추정하지 않는다.
+- **분류.** 원인이 정해지지 않았으므로 `disaster`를 유지한다.
+- **최종 여부.** 사망자가 12-30에 또 늘었고 원인도 정해지지 않아 `--final` 조건은 성립하지 않는다. 다만 다음 주 점검 시각이 발생 후 28일 한도(2027-01-09 00:00Z)를 넘으므로 예정된 점검은 이번이 마지막이다. 이 뒤의 변화는 자동으로 확인되지 않는다.
