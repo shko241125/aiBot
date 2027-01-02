@@ -1,6 +1,6 @@
 # CAT-WIKI-2026-Milwaukee-Islamic-Dawa-Center-shooting — 미국 Milwaukee 이슬람 센터 총격
 
-> 최신 (2026-12-26 기준): 사망 2명(자원봉사 경비원 David Alston 21세, 19세 총격범)과 부상 1명(Antonio McGee 40세, 팔에 총상, 병원 치료 후 생존·회복 중, 12-13 Washington Post 보도)이다. 경찰에 따르면 총격범은 모스크와 관련된 무장한 사람의 총에 맞아 병원에서 숨졌다. 총격범이 숨져 기소는 없고, 경찰과 FBI의 증오 범죄 수사는 진행 중이며 12-19 이후 공식 수사 결과나 검찰 판단은 발표되지 않았다.
+> 최신 (2027-01-02 기준): 사망 2명(자원봉사 경비원 David Alston 21세, 19세 총격범)과 부상 1명(Antonio McGee 40세, 팔에 총상, 회복 중)으로 변동이 없다. 총격범을 쏜 무장한 사람은 Milwaukee 검찰(district attorney)이 정당방위로 판단해 혐의를 벗었다(WISN, 12월 하순, 게시 일자 미확인). 경찰과 FBI의 증오 범죄 수사는 진행 중이고, 유족과 McGee는 12-27 변호인을 선임해 민사 조사를 시작했다.
 
 - 분류: `shock` / 신뢰도: `high`
 - 재현 조건: `python3 -m sentinel detect --lookback-hours 24` (live, as_of 2026-12-15T01:09Z)
@@ -75,3 +75,13 @@
 - **총격이 끝난 경위.** 경찰 발표는 갱신 1과 같다(모스크와 관련된 무장한 사람이 총격범을 쏘았고, 총격범은 병원에서 숨졌다). NPR 기사 제목(2026-12-12)은 "suspect killed at scene"으로 적어 사망 장소가 다르게 보도된 경우가 있다([NPR, 2026-12-12](https://www.npr.org/2026/12/12/nx-s1-6076374/milwaukee-mosque-shooting-was-a-targeted-attack-suspect-killed-at-scene-police-say)). 이 보고서는 경찰 발표를 전한 보도(CBS, NBC)를 따른다.
 - **분류.** `shock`를 유지한다.
 - **최종 여부.** 이번 점검에서 부상자 상태를 고쳐 적었으므로 "일주일 변화 없음"에 해당하지 않는다. 수사 결과도 나오지 않았다. 추적을 이어간다(다음 주 점검).
+
+### 갱신 3 (2027-01-02)
+
+21일 점검(01-02)에 다시 검색했다. 언론 원문은 이 세션의 network 허용 범위 밖이어서 사실 서술은 모두 웹 검색 발췌문에 기댄다. 갱신 2(12-26)는 사망 2명·부상 1명, McGee 회복 중, 증오 범죄 수사 진행 중, 검찰의 정당방위 판단은 찾지 못했다고 적었다. 사상자 수는 바뀌지 않았다.
+
+- **검찰 판단(갱신 1·2의 "찾지 못했다"를 고친다).** WISN은 총격범 Kaiden Fitterer를 쏜 무장한 사람이 절차에 따라 조사를 받았고, Milwaukee 검찰이 사건을 검토해 정당방위로 판단했으며 모든 혐의를 벗었다고 보도했다([WISN, "LATEST UPDATES: What we know more than one week after Milwaukee mosque attack"](https://www.wisn.com/article/milwaukee-shooting-mosque-fitterer-islamic-center-updates/74708155), 게시 일자 미확인. 제목으로 보아 12-18 이후). 앞선 WISN 기사는 이 판단이 아직 남은 형식적 절차라고 적었다. 그의 이름은 공개되지 않았다. 검찰의 발표문 원문과 판단 날짜는 찾지 못했고, 이 판단을 직접 보도한 언론은 WISN 하나다.
+- **민사 조사(새 사실).** Chicago 법률사무소 Romanucci & Blandin은 2026-12-27에 Alston의 어머니 Kenya Scarborough와 부상자 McGee를 대리한다고 발표했다. 총격을 막을 수 있었는지를 조사하며, 소송을 냈다는 보도는 없다. ([WTTW, 2026-12-28](https://news.wttw.com/2026/12/28/chicago-based-law-firm-investigate-deadly-milwaukee-mosque-shooting), [WISN](https://www.wisn.com/article/milwaukee-mosque-shooting-attorneys-retained/74799415), [TMJ4](https://www.tmj4.com/news/local-news/county-reporting/milwaukee-county/families-of-milwaukee-mosque-shooting-victims-retain-lawyers-in-civil-investigation)) 이 보도들은 Alston의 이름을 "Dawood"로도 적는다. David(Dawud) Alston과 같은 사람이다.
+- **수사.** 12-28 보도 기준으로 Milwaukee 경찰이 FBI와 함께 형사 수사를 계속한다(WTTW 등 위 보도). 공식 수사 결과, 총기 입수 경로, 조력자 여부는 발표되지 않았다. 이 보고서는 동기에 대해 출처가 말한 것 이상을 적지 않는다.
+- **분류.** `shock`를 유지한다.
+- **최종 여부.** 사상자 수는 첫 분석 뒤로 그대로지만 수사가 끝나지 않았고 이번에 새 사실이 있었으므로 `--final`은 쓰지 않았다. 다음 주 점검 시각이 발생 후 28일 한도(2027-01-09 00:00Z)를 넘으므로 예정된 점검은 이번이 마지막이다.
