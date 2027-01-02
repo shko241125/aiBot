@@ -90,7 +90,10 @@ only has `surge_only: true` and an id ending in the country code (`EVT-20261228T
 was kept apart from other countries' events of the same hours, so do not explain it by them.
 Every change, in a surge or in a country's level, counts at most twice its size before the 24-hour
 level correction and in the same direction, so the day after a holiday or a national blackout
-does not make an event by itself (since 2026-12-28; EVT-20261225T2000Z came before it). If an
+does not make an event by itself (since 2026-12-28; EVT-20261225T2000Z came before it). One
+exception since 2027-01-02: between 00:00 and 06:00 local time a surge of a product that has sat
+at a lower level for about four days or more is measured from that level (docs/BEHAVIOUR.md,
+section 14), so check there whether the country is just coming back from a long holiday. If an
 event still follows such a day, compare the raw traffic with the same hour of earlier weeks
 before you name a cause.
 

@@ -43,9 +43,10 @@ def run(data, start, end, codes=None, tails=None, surge_tails=None):
     off = behaviour.utc_offsets(codes, start, n)
     res = behaviour.evaluate(X, off, codes, n, tails)
     res.update(off=off, start=start, n=n, X=X)
+    night = behaviour.night_bins(start, off, n)
     if surge_tails is None:  # calibration, or a configuration from before the surge statistic
-        surge_tails = behaviour.estimate_surge_tails(res, behaviour.night_bins(start, off, n))
-    res["surge"], res["surge_peak"] = behaviour.surge(res, surge_tails)
+        surge_tails = behaviour.estimate_surge_tails(res, night)
+    res["surge"], res["surge_peak"] = behaviour.surge(res, surge_tails, night=night)
     res["surge_tails"] = surge_tails
     return res
 
