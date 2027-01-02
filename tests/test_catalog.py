@@ -1,5 +1,6 @@
 import calendar
 import io
+import time
 import unittest
 import zipfile
 from unittest import mock
@@ -141,20 +142,47 @@ class NewsFiles(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.parse_gkg(gkg("20261228080000"))
 
-    def test_two_windows_of_files_none_from_the_future(self):
-        (now, before), asked = self.fetch()
-        self.assertEqual((len(asked), min(asked), max(asked)), (48, "20261228010000", "20261228124500"))
-        self.assertEqual({a["title"] for a in now["articles"]}, {"US missile strikes hit Cuba"})
-        self.assertEqual({a["title"] for a in before["articles"]}, {"Missile hits Kyiv, Ukraine"})
-        self.assertEqual((len(now["articles"]), len(before["articles"])), (24, 24))
+    def test_files_of_every_window_none_from_the_future(self):
+        files, asked = self.fetch()
+        self.assertEqual((len(asked), min(asked), max(asked)), (76, "20261227180000", "20261228124500"))
+        self.assertEqual({a["title"] for f in files[:24] for a in f}, {"US missile strikes hit Cuba"})
+        self.assertEqual({a["title"] for f in files[24:] for a in f}, {"Missile hits Kyiv, Ukraine"})
 
     def test_a_few_absent_files_are_tolerated_more_are_a_failed_source(self):
-        (now, _), _ = self.fetch(absent=range(6))
-        self.assertEqual(len(now["articles"]), 18)
+        files, _ = self.fetch(absent=range(6))
+        self.assertEqual(sum(map(len, files[:24])), 18)
         with self.assertRaises(RuntimeError):
             self.fetch(absent=range(7))
         _, failed = self.failed_sources()
         self.assertEqual(failed, ["news"])
+
+    def test_a_burst_between_two_looks_is_found_and_found_again_by_the_analyst(self):
+        names = catalog.load_names()
+        art = lambda title, slot: {"title": title, "url": "u", "seendate": slot[:8] + "T" + slot[8:] + "Z"}  # noqa: E731
+        # as on 2027-01-02: the strike is news in the middle of the interval, so at the next look the
+        # window before already holds it and its share cannot be three times as large
+        start = calendar.timegm((2027, 1, 1, 23, 30, 0))
+
+        def file(t):
+            slot = time.strftime("%Y%m%d%H%M%S", time.gmtime(t))
+            return [art("Missile hits Kyiv, Ukraine", slot)] * 3 + [art("US launches airstrikes against Iran", slot)] * (6 if t >= start else 0)
+
+        def look(now):
+            last = now - now % 900
+            files = [file(last - i * 900) for i in range(76)]
+            old = catalog.parse_news(*({"articles": [a for f in part for a in f]} for part in (files[:24], files[24:48])), names, now)
+            return [e["country"] for e in old], catalog.news_bursts(files, names, now)
+
+        tick = calendar.timegm((2027, 1, 2, 6, 59, 0))
+        for now in (tick, tick + 12 * 60, tick + 3600):
+            old, (ev,) = look(now)
+            self.assertEqual((old, ev["id"]), ([], "CAT-NEWS-IR-20270101"))
+        # six hours on a later window may date it a day later: the ledger still knows it
+        ledger = [{"id": ev["id"], "onset_epoch": ev["onset_epoch"]}]
+        later = dict(ev, id="CAT-NEWS-IR-20270102", onset_epoch=start + 7 * 3600)
+        self.assertTrue(catalog.same_burst(later, ledger))
+        self.assertFalse(catalog.same_burst(dict(later, onset_epoch=start + 36 * 3600), ledger))  # a new strike
+        self.assertFalse(catalog.same_burst(dict(later, country="IQ"), ledger))
 
     def failed_sources(self):
         with mock.patch.object(catalog, "_get", side_effect=RuntimeError("down")):

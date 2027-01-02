@@ -253,7 +253,7 @@ def detect(config, as_of=None, cache_dir=None, lookback_hours=12, ledger=None):
                 until_epoch=ev["onset_epoch"] + opt["window_bins"] * BIN,
                 traffic=catalog.traffic_response(view, ev["country"], onset_bin, config["tails"], opt["min_run_bins"], opt["window_bins"]),
             )
-            (known if ev["id"] in done or any(i in done for i in ev.get("also", [])) else fire).append(item)
+            (known if ev["id"] in done or any(i in done for i in ev.get("also", [])) or catalog.same_burst(ev, ledger) else fire).append(item)
         result["catalog_sources_failed"] = failed
     if live_groups >= 2 or fire:
         result["status"] = "FIRE" if fire else "QUIET"

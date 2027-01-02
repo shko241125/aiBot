@@ -33,7 +33,8 @@ NEWS_TITLE = re.compile(r"<PAGE_TITLE>(.*?)</PAGE_TITLE>")
 # headlines about armed attacks
 NEWS_WORDS = re.compile(r"(?<![a-z])(air ?strikes?|missiles?|invasion|bombings?|shelling)(?![a-z])", re.I)
 NEWS_WINDOW = 6 * 3600  # one sensor interval
-NEWS_MISSING = 6  # files out of the 48 that may be absent before the lane counts as failed
+NEWS_BACK = 8  # windows judged, an hour apart: those since the last tick, and room for an analyst who looks later
+NEWS_MISSING = 6  # files that may be absent before the lane counts as failed
 NEWS_MIN = 40  # headlines naming the country in the window
 NEWS_SHARE = 0.3  # of the window's headlines
 NEWS_JUMP = 3.0  # times its share in the window before: a war that goes on every day is not news
@@ -230,8 +231,9 @@ def parse_gkg(data):
 
 
 def fetch_news(now):
-    """Headlines about armed attacks in the last window and in the one before it."""
+    """Headlines about armed attacks, file by file, for the last `NEWS_BACK` windows; newest first."""
     last, per_window = now - now % NEWS_STEP, NEWS_WINDOW // NEWS_STEP
+    count = 2 * per_window + (NEWS_BACK - 1) * (3600 // NEWS_STEP)
     missing = []
 
     def read(slot):
@@ -244,10 +246,29 @@ def fetch_news(now):
             return []
 
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        files = list(pool.map(read, [last - i * NEWS_STEP for i in range(2 * per_window)]))  # newest first
+        files = list(pool.map(read, [last - i * NEWS_STEP for i in range(count)]))
     if len(missing) > NEWS_MISSING:
         raise RuntimeError(f"GDELT: {len(missing)} or more of {len(files)} files missing")
-    return tuple({"articles": [a for f in part for a in f]} for part in (files[:per_window], files[per_window:]))
+    return files
+
+
+def news_bursts(files, names, now):
+    """The bursts of every window, the oldest first: a strike qualifies for 1 to 8 hours only, so one
+    look every six hours misses what came and went between two looks (Iran, 2027-01-02)."""
+    per_window, out = NEWS_WINDOW // NEWS_STEP, {}
+    for back in reversed(range(NEWS_BACK)):
+        at = back * (3600 // NEWS_STEP)
+        recent, earlier = ({"articles": [a for f in files[i : i + per_window] for a in f]} for i in (at, at + per_window))
+        for ev in parse_news(recent, earlier, names, now - back * 3600):
+            out.setdefault(ev["country"], ev)
+    return list(out.values())
+
+
+def same_burst(ev, ledger, slack=12 * 3600):
+    """A burst already in the ledger, seen again through a later window: its first headline, and so
+    the day in its id, can differ."""
+    prefix = f"CAT-NEWS-{ev['country']}-"
+    return ev["source"] == "gdelt" and any(str(e.get("id", "")).startswith(prefix) and abs(e["onset_epoch"] - ev["onset_epoch"]) <= slack for e in ledger)
 
 
 def parse_news(now_body, before_body, names, window_end):
@@ -341,8 +362,7 @@ def fetch(now, options=None):
             failed.append("gdacs")
     if opt.get("news", True):
         try:
-            recent, earlier = fetch_news(now)
-            items += parse_news(recent, earlier, names, now)
+            items += news_bursts(fetch_news(now), names, now)
         except RuntimeError:
             failed.append("news")
     if opt["wikipedia"]:
