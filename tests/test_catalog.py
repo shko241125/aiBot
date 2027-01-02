@@ -1,5 +1,8 @@
 import calendar
+import io
 import unittest
+import zipfile
+from unittest import mock
 
 from sentinel import catalog
 
@@ -99,6 +102,63 @@ class Parsers(unittest.TestCase):
         b = {"id": "CAT-GDACS-EQ9", "source": "gdacs", "kind": "earthquake", "country": "VE", "onset_epoch": T0 + 600, "tier": "major"}
         (one,) = catalog.merge([b, a])
         self.assertEqual((one["id"], one["also"], one["tier"]), ("CAT-USGS-a", ["CAT-GDACS-EQ9"], "major"))
+
+
+def gkg(slot, *titles):
+    """A raw GDELT file as it is published: zipped, 27 tab-separated columns, the title in the last."""
+    rows = [f"{slot}-{i}\t{slot}\t1\texample.com\thttps://example.com/{i}" + "\t" * 22 + f"<PAGE_LINKS>x</PAGE_LINKS><PAGE_TITLE>{t}</PAGE_TITLE>" for i, t in enumerate(titles)]
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr(f"{slot}.gkg.csv", "\n".join(rows) + "\n")
+    return buf.getvalue()
+
+
+class NewsFiles(unittest.TestCase):
+    NOW = calendar.timegm((2026, 12, 28, 12, 59, 0))
+
+    def fetch(self, absent=()):
+        """fetch_news with a file for every slot but the `absent` ones (0 = the newest)."""
+        asked = []
+
+        def get(url, parse=None, **_):
+            slot = url.rsplit("/", 1)[1].split(".")[0]
+            asked.append(slot)
+            age = (self.NOW - calendar.timegm((int(slot[:4]), int(slot[4:6]), int(slot[6:8]), int(slot[8:10]), int(slot[10:12]), 0))) // 900
+            if age in absent:
+                raise RuntimeError("404")
+            return parse(gkg(slot, "US missile strikes hit Cuba" if age < 24 else "Missile hits Kyiv, Ukraine", "Quiet day"))
+
+        with mock.patch.object(catalog, "_get", get):
+            return catalog.fetch_news(self.NOW), asked
+
+    def test_only_headlines_about_attacks_are_kept(self):
+        got = catalog.parse_gkg(gkg("20261228080000", "Trump says US launched air strikes &#x2013; AP", "Dismissile of a case", "Cup final tonight", "Missiles hit Cuba&#39;s capital"))
+        self.assertEqual([a["title"] for a in got], ["Trump says US launched air strikes \u2013 AP", "Missiles hit Cuba's capital"])
+        self.assertEqual((got[1]["seendate"], got[1]["url"]), ("20261228T080000Z", "https://example.com/3"))
+
+    def test_a_file_without_headlines_is_an_error_not_a_quiet_day(self):
+        self.assertEqual(catalog.parse_gkg(gkg("20261228080000", "Cup final tonight")), [])
+        with self.assertRaises(ValueError):
+            catalog.parse_gkg(gkg("20261228080000"))
+
+    def test_two_windows_of_files_none_from_the_future(self):
+        (now, before), asked = self.fetch()
+        self.assertEqual((len(asked), min(asked), max(asked)), (48, "20261228010000", "20261228124500"))
+        self.assertEqual({a["title"] for a in now["articles"]}, {"US missile strikes hit Cuba"})
+        self.assertEqual({a["title"] for a in before["articles"]}, {"Missile hits Kyiv, Ukraine"})
+        self.assertEqual((len(now["articles"]), len(before["articles"])), (24, 24))
+
+    def test_a_few_absent_files_are_tolerated_more_are_a_failed_source(self):
+        (now, _), _ = self.fetch(absent=range(6))
+        self.assertEqual(len(now["articles"]), 18)
+        with self.assertRaises(RuntimeError):
+            self.fetch(absent=range(7))
+        _, failed = self.failed_sources()
+        self.assertEqual(failed, ["news"])
+
+    def failed_sources(self):
+        with mock.patch.object(catalog, "_get", side_effect=RuntimeError("down")):
+            return catalog.fetch(self.NOW, {"usgs": False, "gdacs": False, "wikipedia": False})
 
 
 class Response(unittest.TestCase):

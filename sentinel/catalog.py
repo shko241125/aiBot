@@ -8,23 +8,33 @@ them; `watch.detect` then measures what, if anything, the affected country's tra
 """
 
 import calendar
+import concurrent.futures
+import html
+import io
 import json
 import os
 import re
 import time
 import urllib.parse
 import urllib.request
+import zipfile
 
 USER_AGENT = "traffic-sentinel/0.1"
 NAMES_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "country_names.json")
 USGS = "https://earthquake.usgs.gov/fdsnws/event/1/query"
 GDACS = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH"
 WIKI = "https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access"
-NEWS = "https://api.gdeltproject.org/api/v2/doc/doc"  # GDELT: the world's online news, updated every 15 minutes
-# English headlines about armed attacks. GDELT refuses long queries; these eight words are enough.
-NEWS_QUERY = '(airstrike OR airstrikes OR "air strike" OR "air strikes" OR missile OR invasion OR bombing OR shelling) sourcelang:english'
+# GDELT: the world's online news. Its search API refuses this environment (429 or a cut connection
+# on nearly every request), so the lane reads the raw files GDELT publishes for heavy users: one
+# every 15 minutes, named by its time and online about 12 minutes before it, English articles only.
+NEWS = "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2"
+NEWS_STEP = 900
+NEWS_TITLE = re.compile(r"<PAGE_TITLE>(.*?)</PAGE_TITLE>")
+# headlines about armed attacks
+NEWS_WORDS = re.compile(r"(?<![a-z])(air ?strikes?|missiles?|invasion|bombings?|shelling)(?![a-z])", re.I)
 NEWS_WINDOW = 6 * 3600  # one sensor interval
-NEWS_MIN = 40  # headlines naming the country, out of at most 250
+NEWS_MISSING = 6  # files out of the 48 that may be absent before the lane counts as failed
+NEWS_MIN = 40  # headlines naming the country in the window
 NEWS_SHARE = 0.3  # of the window's headlines
 NEWS_JUMP = 3.0  # times its share in the window before: a war that goes on every day is not news
 
@@ -46,16 +56,19 @@ NEW_RANK = 15  # an article this high that was not in the previous day's 1,000: 
 DEFAULTS = {"lookback_hours": 96, "usgs": True, "gdacs": True, "news": True, "wikipedia": True, "wikipedia_max_rank": 100, "min_run_bins": 6, "window_bins": 24}
 
 
-def _get(url, timeout=60, retries=3, pause=3):
+def _json(body):
+    return json.loads(body) if body.strip() else {}  # GDACS answers 204 when nothing matches
+
+
+def _get(url, timeout=60, retries=3, pause=3, parse=_json):
     last = None
     for attempt in range(retries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                body = resp.read()
-                return json.loads(body) if body.strip() else {}  # GDACS answers 204 when nothing matches
-        except Exception as exc:  # a source that is down must not stop the others (GDELT answers a busy
-            last = exc  # moment with a plain-text 429 or a body that is not JSON)
+                return parse(resp.read())
+        except Exception as exc:  # a source that is down must not stop the others
+            last = exc
             time.sleep(pause * (attempt + 1))
     raise RuntimeError(f"{url}: {last}")
 
@@ -197,11 +210,51 @@ def parse_wikipedia(body, day_epoch, max_rank, previous=None, names=None):
     return out
 
 
+def parse_gkg(data):
+    """Headlines about armed attacks in one raw GDELT file (Global Knowledge Graph, zipped TSV)."""
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        text = z.read(z.namelist()[0]).decode("utf-8", "replace")
+    titles, out = 0, []
+    for line in text.split("\n"):
+        found = NEWS_TITLE.search(line)
+        if not found:
+            continue
+        titles += 1
+        title = html.unescape(found.group(1)).strip()
+        if NEWS_WORDS.search(title):
+            _, stamp, _, _, url = line.split("\t", 5)[:5]
+            out.append({"title": title, "url": url, "seendate": f"{stamp[:8]}T{stamp[8:14]}Z"})
+    if not titles:  # every file has hundreds: the format changed, which must not look like a quiet day
+        raise ValueError("GDELT file without headlines")
+    return out
+
+
+def fetch_news(now):
+    """Headlines about armed attacks in the last window and in the one before it."""
+    last, per_window = now - now % NEWS_STEP, NEWS_WINDOW // NEWS_STEP
+    missing = []
+
+    def read(slot):
+        if len(missing) > NEWS_MISSING:
+            return []  # already failed: do not wait for the rest
+        try:
+            return _get(f"{NEWS}/{_iso(slot, '%Y%m%d%H%M%S')}.gkg.csv.zip", timeout=30, retries=2, parse=parse_gkg)
+        except RuntimeError:
+            missing.append(slot)
+            return []
+
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        files = list(pool.map(read, [last - i * NEWS_STEP for i in range(2 * per_window)]))  # newest first
+    if len(missing) > NEWS_MISSING:
+        raise RuntimeError(f"GDELT: {len(missing)} or more of {len(files)} files missing")
+    return tuple({"articles": [a for f in part for a in f]} for part in (files[:per_window], files[per_window:]))
+
+
 def parse_news(now_body, before_body, names, window_end):
     """Countries that took over the headlines about armed attacks in the last window.
 
     The world's war news is mostly the same few wars every day; a strike on a new country moves a
-    large share of the headlines to it within an hour (2026-12-28 07:00-10:00 UTC: 183 of 250
+    large share of the headlines to it within hours (2026-12-28, six hours to 12:00 UTC: 199 of 231
     headlines named Cuba). A country counts when it is named in at least `NEWS_MIN` headlines and
     `NEWS_SHARE` of them, `NEWS_JUMP` times its share in the window before.
     """
@@ -288,16 +341,7 @@ def fetch(now, options=None):
             failed.append("gdacs")
     if opt.get("news", True):
         try:
-            span = lambda a, b: urllib.parse.urlencode(  # noqa: E731
-                {"query": NEWS_QUERY, "mode": "artlist", "format": "json", "maxrecords": 250, "sort": "datedesc",
-                 "startdatetime": _iso(a, "%Y%m%d%H%M%S"), "enddatetime": _iso(b, "%Y%m%d%H%M%S")}
-            )
-            # GDELT is often busy from shared addresses: fail fast (at most about 2.5 minutes)
-            recent = _get(f"{NEWS}?{span(now - NEWS_WINDOW, now)}", timeout=30, retries=2, pause=8)
-            time.sleep(6)  # GDELT asks for one request every 5 seconds
-            earlier = _get(f"{NEWS}?{span(now - 2 * NEWS_WINDOW, now - NEWS_WINDOW)}", timeout=30, retries=2, pause=8)
-            if "articles" not in recent or "articles" not in earlier:
-                raise RuntimeError("GDELT answered without a list of articles")  # busy, not quiet
+            recent, earlier = fetch_news(now)
             items += parse_news(recent, earlier, names, now)
         except RuntimeError:
             failed.append("news")
